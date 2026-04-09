@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ventas MercadoLibre - CRM Ferronik</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --primary: #2563eb;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --border: #334155;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-main);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+
+        .btn-sm {
+            padding: 4px 10px;
+            font-size: 0.8rem;
+        }
+
+        .btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .stat-value.positive {
+            color: var(--success);
+        }
+
+        .stat-value.negative {
+            color: var(--danger);
+        }
+
+        .sales-table-wrapper {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            overflow: hidden;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 900px;
+        }
+
+        th,
+        td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: rgba(0, 0, 0, 0.2);
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+        }
+
+        td {
+            font-size: 0.95rem;
+        }
+
+        .shipping-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .shipping-me {
+            background: rgba(37, 99, 235, 0.2);
+            color: #60a5fa;
+        }
+
+        .shipping-flex {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+        }
+
+        .shipping-acordar {
+            background: rgba(139, 92, 246, 0.2);
+            color: #a78bfa;
+        }
+
+        .amount {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .amount.positive {
+            color: var(--success);
+        }
+
+        .amount.negative {
+            color: var(--danger);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px;
+            color: var(--text-secondary);
+        }
+
+        /* Modals */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            padding: 30px;
+            border-radius: 16px;
+            width: 100%;
+            max-width: 600px;
+            border: 1px solid var(--border);
+        }
+
+        .modal h2 {
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-main);
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-section {
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .form-section h3 {
+            font-size: 1rem;
+            margin-bottom: 15px;
+            color: var(--text-secondary);
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .editable-envio {
+            cursor: pointer;
+            border-bottom: 1px dashed var(--warning);
+            padding-bottom: 2px;
+        }
+
+        .editable-envio:hover {
+            color: var(--warning);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>💰 Ventas MercadoLibre</h1>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <!-- Re-importar rango -->
+            <div style="display:flex; gap:6px; align-items:center; background:rgba(255,255,255,0.05); padding:6px 10px; border-radius:8px; border:1px solid var(--border);">
+                <input type="date" id="reimportDesde" value="2026-04-07" style="background:var(--bg-main);color:var(--text-primary);border:1px solid var(--border);padding:5px 8px;border-radius:6px;font-size:0.85rem;">
+                <span style="color:var(--text-secondary); font-size:0.85rem;">→</span>
+                <input type="date" id="reimportHasta" value="2026-04-07" style="background:var(--bg-main);color:var(--text-primary);border:1px solid var(--border);padding:5px 8px;border-radius:6px;font-size:0.85rem;">
+                <button class="btn btn-outline btn-sm" style="border-color:#ef4444;color:#ef4444;" onclick="reimportarRango()">🔁 Re-importar</button>
+            </div>
+            <button class="btn btn-outline" style="border-color:#f59e0b;color:#f59e0b;" onclick="recalcularCorruptas()">🔧 Corregir $0</button>
+            <button class="btn btn-outline" onclick="openConfig()">⚙️ Configurar Envíos</button>
+            <a href="/mercadolibre/productos" class="btn btn-outline">← Vinculación</a>
+            <a href="/" class="btn btn-outline">Dashboard</a>
+        </div>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-label">Ventas Totales</div>
+            <div class="stat-value" id="totalSales">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Total Acreditado (Neto)</div>
+            <div class="stat-value" id="totalRevenue">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Ganancia Neta</div>
+            <div class="stat-value positive" id="totalProfit">-</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Margen Promedio</div>
+            <div class="stat-value" id="avgMargin">-</div>
+        </div>
+    </div>
+
+    <div class="sales-table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th style="padding: 15px; text-align: left;">Fecha</th>
+                    <th style="padding: 15px; text-align: left;">Producto / Detalle</th>
+                    <th style="padding: 15px; text-align: left;">Comprador</th>
+                    <th style="padding: 15px; text-align: left;">Envío</th>
+                    <th style="padding: 15px; text-align: right;">Total Acreditado</th>
+                    <th style="padding: 15px; text-align: right;">Costo Envío</th>
+                    <th style="padding: 15px; text-align: right;">Costo Prod.</th>
+                    <th style="padding: 15px; text-align: right;">Ganancia</th>
+                    <th style="padding: 15px; text-align: right;">Margen</th>
+                    <th style="padding: 15px; text-align: center;">Acciones</th>
+                </tr>
+            </thead>
+            <tbody id="salesTableBody">
+                <tr>
+                    <td colspan="10" class="empty-state">Cargando ventas...</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Controles Paginación -->
+    <div id="paginationControls"
+        style="display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 20px; padding: 10px;">
+        <button class="btn btn-outline" id="prevBtn" onclick="changePage(-1)">← Anterior</button>
+        <span id="pageInfo" style="color: var(--text-secondary); font-size: 0.9rem;">Página 1</span>
+        <button class="btn btn-outline" id="nextBtn" onclick="changePage(1)">Siguiente →</button>
+    </div>
+
+    <!-- Modal Configuración -->
+    <div class="modal-overlay" id="configModal">
+        <div class="modal">
+            <h2>⚙️ Configuración de Costos de Envío</h2>
+            <div class="form-section">
+                <h3>Flex (Moto) - Costo que pagamos nosotros</h3>
+                <div class="form-group">
+                    <label>Zona 1 (Cercano)</label>
+                    <input type="number" id="flexCercano" placeholder="Ej: 4500">
+                </div>
+                <div class="form-group">
+                    <label>Zona 2 (Medio)</label>
+                    <input type="number" id="flexMedio" placeholder="Ej: 5500">
+                </div>
+                <div class="form-group">
+                    <label>Zona 3 (Lejano)</label>
+                    <input type="number" id="flexLejano" placeholder="Ej: 7500">
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3>Acordar Envío - Costo por defecto (bruto con IVA)</h3>
+                <div class="form-group">
+                    <label>Costo Estimado</label>
+                    <input type="number" id="acordarCost" placeholder="Ej: 9500">
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeConfig()">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveConfig()">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Detalle -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal" style="max-width: 650px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2>🔎 Desglose de Operación</h2>
+                <div id="detailHeader" style="color:var(--text-secondary); font-size:0.9rem"></div>
+            </div>
+
+            <!-- Items de la venta -->
+            <div style="margin-bottom:20px; background: rgba(0,0,0,0.2); padding:10px; border-radius:8px;">
+                <table style="width:100%; min-width:auto;">
+                    <thead>
+                        <tr style="color:var(--text-secondary); font-size:0.8rem; text-align:left;">
+                            <th style="background:transparent; padding:8px;">Cant</th>
+                            <th style="background:transparent; padding:8px;">Producto</th>
+                            <th style="text-align:right; background:transparent; padding:8px;">Unitario</th>
+                            <th style="text-align:right; background:transparent; padding:8px;">Costo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="detailItemsTable">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tabla Desglose Nueva Fórmula -->
+            <table class="detail-breakdown-table"
+                style="width:100%; border-collapse:collapse; margin-top:10px; min-width:auto;">
+                <tbody id="detailBreakdownBody">
+                </tbody>
+            </table>
+
+            <div class="modal-actions">
+                <button class="btn btn-primary" onclick="closeDetail()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Editar Envío -->
+    <div class="modal-overlay" id="editEnvioModal">
+        <div class="modal" style="max-width: 400px;">
+            <h2>✏️ Editar Costo de Envío</h2>
+            <p style="color:var(--text-secondary); margin-bottom:15px; font-size:0.9rem;">
+                Ingresá el costo bruto (con IVA) del envío para esta venta.
+            </p>
+            <input type="hidden" id="editEnvioOrderId">
+            <div class="form-group">
+                <label>Costo de Envío (Bruto con IVA)</label>
+                <input type="number" id="editEnvioCosto" placeholder="Ej: 9500" step="100">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-outline" onclick="closeEditEnvio()">Cancelar</button>
+                <button class="btn btn-primary" onclick="saveEditEnvio()">Guardar y Recalcular</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = "/api/ml";
+
+        let allSales = [];
+        let currentPage = 1;
+        const ITEMS_PER_PAGE = 40;
+
+        async function loadSales() {
+            try {
+                const res = await fetch(`${API_URL}/sales/db?limit=1000`);
+                if (!res.ok) throw new Error("Error HTTP: " + res.status);
+                allSales = await res.json();
+                currentPage = 1;
+                renderCurrentPage();
+                calculateStats(allSales);
+            } catch (err) {
+                console.error(err);
+                document.getElementById("salesTableBody").innerHTML = `<tr><td colspan="10" class="empty-state" style="color:var(--danger)">Error cargando ventas: ${err.message}.</td></tr>`;
+            }
+        }
+
+        function renderCurrentPage() {
+            const start = (currentPage - 1) * ITEMS_PER_PAGE;
+            const end = start + ITEMS_PER_PAGE;
+            const pageData = allSales.slice(start, end);
+            renderTableRows(pageData);
+            updatePaginationControls();
+        }
+
+        function changePage(delta) {
+            const maxPages = Math.ceil(allSales.length / ITEMS_PER_PAGE);
+            const newPage = currentPage + delta;
+            if (newPage >= 1 && newPage <= maxPages) {
+                currentPage = newPage;
+                renderCurrentPage();
+                document.querySelector('.sales-table-wrapper').scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        function updatePaginationControls() {
+            const maxPages = Math.ceil(allSales.length / ITEMS_PER_PAGE) || 1;
+            document.getElementById("pageInfo").innerText = `Página ${currentPage} de ${maxPages}`;
+            document.getElementById("prevBtn").disabled = (currentPage === 1);
+            document.getElementById("nextBtn").disabled = (currentPage === maxPages);
+            document.getElementById("prevBtn").style.opacity = (currentPage === 1) ? "0.5" : "1";
+            document.getElementById("nextBtn").style.opacity = (currentPage === maxPages) ? "0.5" : "1";
+        }
+
+        async function importarVentas() {
+            if (!confirm('¿Importar ventas de Enero 2026?')) return;
+            const btn = document.querySelector(".btn-primary");
+            const originalText = btn.innerText;
+            btn.innerText = "⏳ Importando...";
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API_URL}/sales/import?desde=2026-01-01&hasta=2026-01-31`);
+                if (res.ok) {
+                    const data = await res.json();
+                    alert(`Importación completada. Órdenes nuevas: ${data.orders_found}`);
+                    loadSales();
+                } else {
+                    const err = await res.json();
+                    alert("Error: " + err.detail);
+                }
+            } catch (e) {
+                alert("Error de conexión al importar");
+            } finally {
+                btn.innerText = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function recalcularCorruptas() {
+            if (!confirm('¿Corregir ventas con Total Acreditado = $0?\nEsto puede tardar algunos minutos.')) return;
+            const btn = document.querySelector("[onclick=\"recalcularCorruptas()\"]");
+            const orig = btn.innerText;
+            btn.innerText = "⏳ Corrigiendo...";
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API_URL}/sales/recalcular-corruptas`, { method: "POST" });
+                const data = await res.json();
+                if (res.ok) {
+                    let msg = `✅ Corregidas: ${data.fixed}\n⚠️ Fallidas: ${data.failed}\nTotal con error: ${data.ventas_con_error}`;
+                    if (data.detalles && data.detalles.length > 0) {
+                        const resumen = data.detalles.map(d => `  ${d.order_id}: ${d.status}${d.ganancia_neta ? ' → $' + d.ganancia_neta.toFixed(2) : ''}`).join('\n');
+                        msg += '\n\nDetalle:\n' + resumen;
+                    }
+                    alert(msg);
+                    loadSales();
+                } else {
+                    alert("Error: " + (data.detail || JSON.stringify(data)));
+                }
+            } catch (e) {
+                alert("Error de conexión: " + e);
+            } finally {
+                btn.innerText = orig;
+                btn.disabled = false;
+            }
+        }
+
+        function formatMoney(amount) {
+            return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(amount);
+        }
+
+        async function reimportarRango() {
+            const desde = document.getElementById('reimportDesde').value;
+            const hasta = document.getElementById('reimportHasta').value;
+            if (!desde || !hasta) { alert('Seleccioná las fechas primero.'); return; }
+            if (!confirm(`¿Borrar y reimportar ventas del ${desde} al ${hasta}?\n\n⚠️ ATENCIÓN: Las ventas existentes en ese rango se ELIMINARÁN y se reimportarán desde ML.\nEsto puede tardar algunos minutos.`)) return;
+
+            const btn = document.querySelector("[onclick=\"reimportarRango()\"]");
+            const orig = btn.innerText;
+            btn.innerText = "⏳ Reimportando...";
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API_URL}/sales/reimportar?desde=${desde}&hasta=${hasta}`, { method: "POST" });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(`✅ Completado!\n\nBorradas: ${data.ventas_borradas}\nÓrdenes ML encontradas: ${data.ordenes_encontradas}\nReimportadas: ${data.ventas_importadas}\nSaltadas (sin vincular): ${data.ventas_saltadas}`);
+                    loadSales();
+                } else {
+                    alert("Error: " + (data.detail || JSON.stringify(data)));
+                }
+            } catch (e) {
+                alert("Error de conexión: " + e);
+            } finally {
+                btn.innerText = orig;
+                btn.disabled = false;
+            }
+        }
+
+
+        function renderTableRows(sales) {
+            const tbody = document.getElementById("salesTableBody");
+            if (!sales || sales.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="empty-state">No hay ventas registradas aún. Dale click a Importar!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = sales.map(sale => {
+                const date = new Date(sale.fecha_venta).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+
+                let shippingBadge = `<span class="shipping-badge shipping-acordar">Acordar</span>`;
+                if (sale.shipping_type?.startsWith("flex")) shippingBadge = `<span class="shipping-badge shipping-flex">Flex</span>`;
+                if (sale.shipping_type === "mercado_envios") shippingBadge = `<span class="shipping-badge shipping-me">ME</span>`;
+
+                // Parse items
+                let itemsHtml = "";
+                try {
+                    const itemsList = JSON.parse(sale.items_detalle || "[]");
+                    itemsHtml = itemsList.map(i => `
+                        <div style="font-size:0.85rem; margin-bottom:2px;">
+                            <span style="color:var(--text-secondary)">${i.cantidad}x</span> 
+                            ${i.codigo} 
+                        </div>
+                    `).join("");
+                } catch (e) { itemsHtml = "Error items"; }
+
+                const totalAcreditado = sale.total_a_acreditar || 0;
+                const envio = sale.costo_envio_neto || 0;
+                const costoProd = sale.costo_productos_total || 0;
+                const ganancia = sale.ganancia_neta || 0;
+                const margen = sale.margen_neto || 0;
+
+                // Costo envío: editable para Acordar
+                let envioHtml = '-';
+                if (sale.shipping_type === "acordar") {
+                    const costoManual = sale.costo_envio_manual;
+                    const costoMostrar = costoManual != null ? costoManual : (envio * 1.21);
+                    envioHtml = `<span class="editable-envio" onclick="openEditEnvio('${sale.order_id}', ${costoMostrar})" title="Click para editar">${formatMoney(envio)} ✏️</span>`;
+                } else if (envio > 0) {
+                    envioHtml = formatMoney(envio);
+                }
+
+                const saleData = encodeURIComponent(JSON.stringify(sale));
+
+                return `
+                <tr>
+                    <td>${date}</td>
+                    <td>
+                        ${itemsHtml}
+                        <div style="font-size:0.75rem; color:var(--text-secondary); margin-top:4px;">ID: ${sale.order_id}</div>
+                    </td>
+                    <td>${sale.buyer_nickname || "Anonimo"}</td>
+                    <td>${shippingBadge}</td>
+                    
+                    <td class="amount" style="text-align:right">${formatMoney(totalAcreditado)}</td>
+                    <td class="amount negative" style="text-align:right">${envioHtml}</td>
+                    <td class="amount negative" style="text-align:right">-${formatMoney(costoProd)}</td>
+                    
+                    <td class="amount ${ganancia >= 0 ? 'positive' : 'negative'}" style="text-align:right; font-weight:bold;">
+                        ${formatMoney(ganancia)}
+                    </td>
+                    
+                    <td class="amount ${margen >= 0 ? 'positive' : 'negative'}" style="text-align:right">
+                        ${margen.toFixed(1)}%
+                    </td>
+                    
+                    <td style="text-align:center;">
+                         <button class="btn btn-outline btn-sm" onclick="openDetail('${saleData}')">👁️</button>
+                    </td>
+                </tr>
+                `;
+            }).join("");
+        }
+
+        // --- DETAIL MODAL ---
+        function openDetail(saleDataEncoded) {
+            const sale = JSON.parse(decodeURIComponent(saleDataEncoded));
+            const modal = document.getElementById("detailModal");
+            const tbody = document.getElementById("detailBreakdownBody");
+
+            document.getElementById("detailHeader").innerText = `#${sale.order_id} | ${sale.buyer_nickname}`;
+
+            // Items Table
+            let itemsList = [];
+            try { itemsList = JSON.parse(sale.items_detalle || "[]"); } catch (e) { }
+
+            document.getElementById("detailItemsTable").innerHTML = itemsList.map(i => `
+                <tr>
+                    <td style="padding:4px; border:none;">${i.cantidad}</td>
+                    <td style="padding:4px; font-size:0.9rem; border:none;">${i.codigo}</td>
+                    <td style="padding:4px; text-align:right; border:none;">${formatMoney(i.precio_unit_bruto)}</td>
+                    <td style="padding:4px; text-align:right; border:none; color:var(--danger);">-${formatMoney(i.costo_producto || 0)}</td>
+                </tr>
+            `).join("");
+
+            // Nueva fórmula desglose
+            const totalAcreditado = sale.total_a_acreditar || 0;
+            const ingresoNeto = totalAcreditado / 1.21;
+            const costoEnvio = sale.costo_envio_neto || 0;
+            const costoProd = sale.costo_productos_total || 0;
+            const ganancia = sale.ganancia_neta || 0;
+
+            const row = (label, value, type = 'neutral', note = '') => {
+                let color = 'inherit';
+                let prefix = '';
+                let fontWeight = 'normal';
+                if (type === 'loss') { color = 'var(--danger)'; prefix = '-'; }
+                if (type === 'gain') { color = 'var(--success)'; fontWeight = 'bold'; }
+                if (type === 'subtotal') { fontWeight = 'bold'; }
+                if (type === 'result') {
+                    color = value >= 0 ? 'var(--success)' : 'var(--danger)';
+                    fontWeight = 'bold';
+                }
+                const noteHtml = note ? `<span style="font-size:0.75rem; color:var(--text-secondary); margin-left:8px;">${note}</span>` : '';
+                return `
+                    <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+                        <td style="padding:10px 8px; border:none;">${label}${noteHtml}</td>
+                        <td class="amount" style="text-align:right; color:${color}; padding:10px 8px; border:none; font-weight:${fontWeight}; font-size:1.05rem;">${prefix}${formatMoney(Math.abs(value))}</td>
+                    </tr>
+                `;
+            };
+
+            let html = "";
+            html += row("Total a Acreditar (bruto)", totalAcreditado, 'subtotal', 'Lo que deposita ML');
+            html += row("÷ 1.21 = Ingreso Neto", ingresoNeto, 'neutral', 'Sin IVA');
+
+            html += `<tr><td colspan="2" style="border:none; padding:4px;"><hr style="border-color:var(--border);opacity:0.3"></td></tr>`;
+
+            if (costoEnvio > 0) {
+                let envioNote = '';
+                if (sale.shipping_type === 'acordar') envioNote = 'Acordar (÷1.21)';
+                else if (sale.shipping_type?.startsWith('flex')) envioNote = sale.shipping_type.replace('_', ' ');
+                html += row("Costo de Envío", costoEnvio, 'loss', envioNote);
+            }
+
+            html += row("Costo Productos", costoProd, 'loss', 'Reposición');
+
+            html += `<tr><td colspan="2" style="border:none; padding:4px;"><hr style="border-color:var(--border);"></td></tr>`;
+
+            html += row("GANANCIA NETA", ganancia, 'result');
+
+            if (costoProd > 0) {
+                const margenCalc = (ganancia / costoProd * 100);
+                html += `<tr><td style="padding:6px 8px; border:none; color:var(--text-secondary); font-size:0.85rem;">Margen sobre costo</td><td style="text-align:right; padding:6px 8px; border:none; color:var(--text-secondary); font-size:0.85rem;">${margenCalc.toFixed(1)}%</td></tr>`;
+            }
+
+            tbody.innerHTML = html;
+            modal.classList.add("active");
+        }
+
+        function closeDetail() {
+            document.getElementById("detailModal").classList.remove("active");
+        }
+
+        // --- EDIT ENVIO MODAL ---
+        function openEditEnvio(orderId, currentCost) {
+            document.getElementById("editEnvioOrderId").value = orderId;
+            document.getElementById("editEnvioCosto").value = Math.round(currentCost);
+            document.getElementById("editEnvioModal").classList.add("active");
+        }
+
+        function closeEditEnvio() {
+            document.getElementById("editEnvioModal").classList.remove("active");
+        }
+
+        async function saveEditEnvio() {
+            const orderId = document.getElementById("editEnvioOrderId").value;
+            const costo = parseFloat(document.getElementById("editEnvioCosto").value);
+
+            if (isNaN(costo) || costo < 0) {
+                alert("Ingresá un costo válido");
+                return;
+            }
+
+            try {
+                const res = await fetch(`${API_URL}/sales/${orderId}/envio?costo_envio=${costo}`, { method: "PATCH" });
+                if (res.ok) {
+                    const data = await res.json();
+                    alert(`Actualizado! Nueva ganancia: ${formatMoney(data.ganancia_neta)}`);
+                    closeEditEnvio();
+                    loadSales(); // Recargar tabla
+                } else {
+                    const err = await res.json();
+                    alert("Error: " + (err.detail || "Error desconocido"));
+                }
+            } catch (e) {
+                alert("Error de conexión: " + e);
+            }
+        }
+
+        // --- STATS ---
+        function calculateStats(sales) {
+            const totalSales = sales.length;
+            const totalRevenue = sales.reduce((acc, s) => acc + (s.total_a_acreditar || 0) / 1.21, 0);
+            const totalProfit = sales.reduce((acc, s) => acc + (s.ganancia_neta || 0), 0);
+            const avgMargin = totalSales > 0 ? (sales.reduce((acc, s) => acc + (s.margen_neto || 0), 0) / totalSales) : 0;
+
+            document.getElementById("totalSales").innerText = totalSales;
+            document.getElementById("totalRevenue").innerText = formatMoney(totalRevenue);
+            document.getElementById("totalProfit").innerText = formatMoney(totalProfit);
+            document.getElementById("avgMargin").innerText = avgMargin.toFixed(1) + "%";
+        }
+
+        // --- CONFIG MODAL ---
+        function openConfig() {
+            fetch(`${API_URL}/shipping/config`)
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById("flexCercano").value = data.flex_cercano;
+                    document.getElementById("flexMedio").value = data.flex_medio;
+                    document.getElementById("flexLejano").value = data.flex_lejano;
+                    document.getElementById("acordarCost").value = data.acordar_envio;
+                    document.getElementById("configModal").classList.add("active");
+                });
+        }
+
+        function closeConfig() {
+            document.getElementById("configModal").classList.remove("active");
+        }
+
+        async function saveConfig() {
+            const data = {
+                flex_cercano: parseFloat(document.getElementById("flexCercano").value) || 0,
+                flex_medio: parseFloat(document.getElementById("flexMedio").value) || 0,
+                flex_lejano: parseFloat(document.getElementById("flexLejano").value) || 0,
+                acordar_envio: parseFloat(document.getElementById("acordarCost").value) || 0
+            };
+
+            const params = new URLSearchParams(data).toString();
+            try {
+                await fetch(`${API_URL}/shipping/config?${params}`, { method: "POST" });
+                alert("Configuración guardada");
+                closeConfig();
+                loadSales();
+            } catch (e) {
+                alert("Error guardando: " + e);
+            }
+        }
+
+        // Init
+        loadSales();
+    </script>
+</body>
+
+</html>

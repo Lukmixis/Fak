@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Presupuestos | CRM Ferronik</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        /* Estilos UI Presupuestos */
+        .page-header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .modal-large {
+            max-width: 1100px;
+            width: 95%;
+        }
+
+        .form-section {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-section h4 {
+            margin-top: 0;
+            color: var(--primary);
+            font-size: 1rem;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 8px;
+        }
+
+        /* Inputs Oscuros Estilo Glassmorphism / Dark */
+        .modal input.form-control,
+        .modal select.form-control,
+        .modal textarea.form-control {
+            background: #2a2a3e !important;
+            border: 1px solid #444 !important;
+            color: #fff !important;
+            padding: 10px;
+            border-radius: 6px;
+        }
+
+        .modal input.form-control:focus,
+        .modal select.form-control:focus {
+            border-color: var(--primary) !important;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.2);
+        }
+
+        /* Tabla Items Formulario */
+        .items-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 5px;
+            margin-bottom: 15px;
+        }
+
+        .items-table th {
+            text-align: left;
+            padding: 10px;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .items-table td {
+            padding: 5px;
+            vertical-align: middle;
+        }
+
+        .items-table input,
+        .items-table select {
+            width: 100%;
+            background: #1e1e2d !important;
+            border: 1px solid #333 !important;
+            padding: 8px;
+            font-size: 0.9rem;
+            border-radius: 4px;
+            color: white;
+        }
+
+        .items-table input:focus,
+        .items-table select:focus {
+            border-color: var(--primary) !important;
+        }
+
+        .btn-remove {
+            color: #ff6b6b;
+            background: rgba(255, 107, 107, 0.1);
+            border: 1px solid rgba(255, 107, 107, 0.3);
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .btn-remove:hover {
+            background: #ff6b6b;
+            color: white;
+        }
+
+        .totals-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 8px;
+            font-size: 1.1rem;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+            width: 350px;
+        }
+
+        .total-row.final {
+            font-weight: bold;
+            font-size: 1.6rem;
+            color: var(--primary);
+            border-top: 1px solid #444;
+            padding-top: 10px;
+            margin-top: 5px;
+        }
+
+        /* Checkboxes custom */
+        .checkbox-group {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            background: #2a2a3e;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #444;
+        }
+
+        .custom-check {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            color: #ddd;
+            user-select: none;
+        }
+
+        .custom-check input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+
+        /* ESTILOS DE IMPRESIÓN (PDF DISEÑO NARANJA) */
+        @media print {
+            @page {
+                size: A4;
+                margin: 0;
+            }
+
+            body {
+                margin: 0;
+                padding: 0;
+                background: white;
+            }
+
+            nav.sidebar,
+            .main-content,
+            .modal,
+            .swal2-container {
+                display: none !important;
+            }
+
+            #printArea {
+                display: block !important;
+                visibility: visible !important;
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                min-height: 100vh;
+                background: white;
+                color: black;
+                font-family: 'Arial', sans-serif;
+                padding: 40px;
+                box-sizing: border-box;
+                z-index: 99999;
+            }
+
+            .pdf-header {
+                display: flex;
+                justify-content: space-between;
+                margin-bottom: 30px;
+                align-items: flex-start;
+            }
+
+            .pdf-company-info {
+                font-size: 0.9rem;
+                color: #444;
+                line-height: 1.4;
+                width: 40%;
+            }
+
+            .pdf-logo-section {
+                width: 30%;
+                text-align: right;
+            }
+
+            .pdf-title-block {
+                text-align: center;
+                margin-bottom: 30px;
+            }
+
+            .pdf-title {
+                color: #E65100;
+                font-size: 2.2rem;
+                font-weight: bold;
+                text-transform: uppercase;
+                letter-spacing: 4px;
+                margin: 0;
+            }
+
+            .pdf-separator {
+                width: 100%;
+                height: 2px;
+                background: #E65100;
+                margin-bottom: 20px;
+            }
+
+            .pdf-client-text {
+                font-size: 1.1rem;
+                font-weight: bold;
+                color: #333;
+                margin-bottom: 5px;
+                display: block;
+            }
+
+            .pdf-client-detail {
+                font-size: 0.95rem;
+                color: #555;
+            }
+
+            .pdf-info-bar {
+                display: flex;
+                justify-content: space-between;
+                margin-top: 15px;
+                margin-bottom: 25px;
+                font-size: 0.9rem;
+                color: #555;
+                border-bottom: 1px solid #ddd;
+                padding-bottom: 8px;
+            }
+
+            .pdf-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-bottom: 30px;
+            }
+
+            .pdf-table th {
+                background-color: #E65100;
+                color: white;
+                padding: 12px;
+                text-align: left;
+                font-weight: bold;
+                text-transform: uppercase;
+                font-size: 0.8rem;
+                border: none;
+            }
+
+            .pdf-table td {
+                padding: 12px 10px;
+                border-bottom: 1px solid #eee;
+                font-size: 0.9rem;
+                color: #333;
+            }
+
+            .pdf-table td.num {
+                text-align: right;
+            }
+
+            .pdf-table tr:nth-child(even) {
+                background-color: #fafafa;
+            }
+
+            .pdf-totals-section {
+                background-color: #FFF3E0;
+                border: 1px solid #E65100;
+                padding: 15px;
+                border-radius: 4px;
+                page-break-inside: avoid;
+            }
+
+            .pdf-total-row {
+                display: flex;
+                justify-content: space-between;
+                padding: 6px 0;
+                font-size: 1rem;
+                color: #444;
+            }
+
+            .pdf-total-row.final {
+                font-size: 1.3rem;
+                border-top: 1px solid #E65100;
+                margin-top: 10px;
+                padding-top: 10px;
+                color: #E65100;
+                font-weight: bold;
+            }
+
+            .pdf-footer {
+                margin-top: 50px;
+                padding-top: 20px;
+                border-top: 1px solid #eee;
+                font-size: 0.85rem;
+                color: #666;
+                line-height: 1.6;
+            }
+
+            .pdf-badge-check {
+                display: inline-block;
+                width: 12px;
+                height: 12px;
+                border: 1px solid #E65100;
+                margin-right: 5px;
+                position: relative;
+                top: 2px;
+            }
+
+            .pdf-badge-check.checked {
+                background: #E65100;
+            }
+
+            .logo-circle {
+                width: 70px;
+                height: 70px;
+                background: #E65100;
+                border-radius: 50%;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: white;
+                font-weight: bold;
+                font-size: 2rem;
+                float: right;
+                box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Ferronik</h1><span class="subtitle">CRM</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/ventas">Ventas</a></li>
+            <li><a href="/compras">Compras</a></li>
+            <li><a href="/proveedores">Proveedores</a></li>
+            <li><a href="/gastos">Gastos</a></li>
+            <li><a href="/cajas">Cajas</a></li>
+            <li><a href="/productos">Inventario</a></li>
+            <li><a href="/clientes">Clientes</a></li>
+            <li><a href="/comisiones">Comisiones</a></li>
+            <li><a href="/presupuestos" class="active">Presupuestos</a></li>
+            <li><a href="/chequera">Chequera</a></li>
+            <li><a href="/reportes">Reportes</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>Presupuestos</h2>
+            <div class="page-header-actions">
+                <button class="btn btn-primary" onclick="abrirModalNuevo()">
+                    <i class="fas fa-plus"></i> Nuevo Presupuesto
+                </button>
+            </div>
+        </header>
+
+        <div class="card mt-4">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Fecha</th>
+                        <th>Cliente</th>
+                        <th>Tipo FC</th>
+                        <th>Estado</th>
+                        <th>Total</th>
+                        <th style="text-align:right;">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody id="listaPresupuestos">
+                    <tr>
+                        <td colspan="7" class="text-center">Cargando...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <div id="modalPresupuesto" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 id="modalTitle">Nuevo Presupuesto</h3>
+                <button class="close-btn" onclick="cerrarModal()">&times;</button>
+            </div>
+
+            <div class="modal-body" style="padding: 25px; max-height: 80vh; overflow-y: auto;">
+                <input type="hidden" id="editPresupuestoId">
+                <div class="form-section">
+                    <h4>Datos Generales</h4>
+                    <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 20px;">
+                        <div class="form-group">
+                            <label>Cliente</label>
+                            <div style="display:flex; gap:10px;">
+                                <input type="text" list="clientesList" id="inputCliente" class="form-control"
+                                    placeholder="Buscar Cliente..." onchange="selCliente()">
+                                <button class="btn btn-outline" onclick="cargarDatos()" title="Recargar"><i
+                                        class="fas fa-sync"></i></button>
+                            </div>
+                            <datalist id="clientesList"></datalist>
+                            <input type="hidden" id="clienteId">
+                            <input type="hidden" id="clienteCuit">
+                        </div>
+                        <div class="form-group">
+                            <label>Tipo Factura</label>
+                            <select id="selectTipoFactura" class="form-control" onchange="cambioTipoFactura()">
+                                <option value="B">Factura B (Consumidor Final)</option>
+                                <option value="A">Factura A (Resp. Inscripto)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Validez (Días)</label>
+                            <input type="number" id="validezDias" class="form-control" value="15">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h4>Productos / Servicios</h4>
+                    <table class="items-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 35%">Producto/Descripción</th>
+                                <th style="width: 10%">Cant.</th>
+                                <th style="width: 15%">Unidad</th>
+                                <th style="width: 15%">Precio Unit. <span id="lblPrecioType">(Final)</span></th>
+                                <th style="width: 15%">Subtotal</th>
+                                <th style="width: 5%"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaItems"></tbody>
+                    </table>
+                    <button class="btn btn-secondary btn-sm" onclick="agregarFila()">
+                        <i class="fas fa-plus"></i> Agregar Item
+                    </button>
+                    <datalist id="productosList"></datalist>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 25px;">
+                    <div>
+                        <div class="form-section">
+                            <h4>Métodos de Pago Aceptados</h4>
+                            <div class="checkbox-group">
+                                <label class="custom-check"><input type="checkbox" id="chkTransf" checked>
+                                    Transferencia</label>
+                                <label class="custom-check"><input type="checkbox" id="chkEcheq" checked> E-Cheq</label>
+                                <label class="custom-check"><input type="checkbox" id="chkEfvo" checked>
+                                    Efectivo</label>
+                            </div>
+                        </div>
+
+                        <div class="form-section">
+                            <h4>Envío</h4>
+                            <div style="margin-bottom:10px;">
+                                <label class="custom-check"><input type="checkbox" id="checkEnvio"
+                                        onchange="toggleEnvio()"> Incluir Costo de Envío</label>
+                            </div>
+                            <div id="divEnvio" style="display:none; animation: fadeIn 0.3s;">
+                                <div style="display:grid; grid-template-columns: 1fr 150px; gap:10px;">
+                                    <input type="text" id="descEnvio" class="form-control"
+                                        placeholder="Detalle (Ej: Flete Express)">
+                                    <input type="number" id="costoEnvio" class="form-control" placeholder="$ Costo"
+                                        value="0" onchange="recalcAll()">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Observaciones Internas</label>
+                            <textarea id="obsInternas" class="form-control" rows="2"
+                                placeholder="Notas solo visibles en sistema..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="totals-panel">
+                        <div class="total-row"><span>Subtotal Productos:</span><span id="lblSubtotalProd">$ 0.00</span>
+                        </div>
+                        <div class="total-row" id="rowIva" style="display:none; color: #aaa;"><span>IVA
+                                (21%):</span><span id="lblIva">$ 0.00</span></div>
+                        <div class="total-row" id="rowEnvioSummary" style="display:none;"><span>Envío:</span><span
+                                id="lblEnvio">$ 0.00</span></div>
+                        <div class="total-row final"><span>TOTAL:</span><span id="lblTotalFinal">$ 0.00</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarPresupuesto()"><i class="fas fa-save"></i> Guardar y
+                    Generar PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="printArea" style="display:none;">
+        <div class="pdf-header">
+            <div class="pdf-company-info">
+                <span style="font-size:1.2rem; font-weight:bold; color:#000;">FERRONIK SRL</span><br>
+                Colectora sur acceso oeste KM 44.8<br>
+                Provincia de Buenos Aires<br>
+                Tel: 11 4143 4444
+            </div>
+            <div class="pdf-logo-section">
+                <div style="font-size:0.9rem; margin-bottom: 5px;">Cuit: 30-71739310-0</div>
+                <div style="font-size:0.9rem;">Instagram: @Ferronik_SRL</div>
+                <div class="logo-circle" style="margin-top: 10px; margin-left: auto;">F</div>
+            </div>
+        </div>
+        <div class="pdf-title-block">
+            <h1 class="pdf-title">COTIZACIÓN</h1>
+            <div style="font-size:0.9rem; color:#666; margin-top:5px;">ID: #<span id="printId">000</span></div>
+        </div>
+        <div class="pdf-separator"></div>
+        <div style="margin-bottom: 30px;">
+            <div class="pdf-client-text" id="printCliente">CLIENTE S.A.</div>
+            <div class="pdf-client-detail">CUIT: <span id="printCuit">XX-XXXXXXXX-X</span></div>
+        </div>
+        <div class="pdf-info-bar">
+            <span><strong>Fecha Emisión:</strong> <span id="printFecha">DD/MM/YYYY</span></span>
+            <span><strong>Validez Oferta:</strong> <span id="printValidez">15</span> Días</span>
+        </div>
+        <table class="pdf-table">
+            <thead>
+                <tr>
+                    <th style="width:10%;">CÓDIGO</th>
+                    <th style="width:40%;">DESCRIPCIÓN</th>
+                    <th style="width:10%; text-align:center;">CANT.</th>
+                    <th style="width:10%; text-align:center;">UNIDAD</th>
+                    <th style="width:15%; text-align:right;">PRECIO UNIT.</th>
+                    <th style="width:15%; text-align:right;">SUBTOTAL</th>
+                </tr>
+            </thead>
+            <tbody id="printTablaBody"></tbody>
+        </table>
+        <div style="display:flex; justify-content:flex-end;">
+            <div class="pdf-totals-section" style="width: 350px;">
+                <div class="pdf-total-row"><span>Subtotal</span><span id="printSubtotal">$ 0.00</span></div>
+                <div class="pdf-total-row" id="printRowIva" style="display:none;"><span>IVA (21%)</span><span
+                        id="printIva">$ 0.00</span></div>
+                <div class="pdf-total-row"><span>Envío</span><span id="printEnvio">$ 0.00</span></div>
+                <div class="pdf-total-row final"><span>TOTAL</span><span id="printTotal">$ 0.00</span></div>
+            </div>
+        </div>
+        <div class="pdf-footer">
+            <p style="margin-bottom:10px;"><strong>Métodos de pago aceptados:</strong></p>
+            <div style="display:flex; gap:20px;">
+                <span id="printChkTransf"><span class="pdf-badge-check" id="boxTransf"></span> Transferencia
+                    Bancaria</span>
+                <span id="printChkEcheq"><span class="pdf-badge-check" id="boxEcheq"></span> E-Cheq (Consultar
+                    plazos)</span>
+                <span id="printChkEfvo"><span class="pdf-badge-check" id="boxEfvo"></span> Efectivo</span>
+            </div>
+            <div id="printDescEnvio"
+                style="margin-top:20px; display:none; border-top:1px dashed #ccc; padding-top:10px;">
+                <strong>Nota sobre Envío:</strong> <span id="txtDescEnvio"></span>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        let productosCache = [];
+        let productosMap = {};
+        let clientesCache = [];
+
+        document.addEventListener('DOMContentLoaded', () => { cargarDatos(); cargarPresupuestos(); });
+
+        async function cargarDatos() {
+            try {
+                const [pRes, cRes] = await Promise.all([fetch('/api/productos?limit=3000'), fetch('/api/clientes')]);
+                if (pRes.ok) {
+                    productosCache = await pRes.json();
+                    const dlProd = document.getElementById('productosList');
+                    dlProd.innerHTML = '';
+                    productosMap = {};
+                    productosCache.forEach(p => {
+                        productosMap[p.nombre] = p;
+                        const opt = document.createElement('option');
+                        opt.value = p.nombre;
+                        dlProd.appendChild(opt);
+                    });
+                }
+                if (cRes.ok) {
+                    clientesCache = await cRes.json();
+                    const dlCli = document.getElementById('clientesList');
+                    dlCli.innerHTML = '';
+                    clientesCache.forEach(c => {
+                        const opt = document.createElement('option');
+                        opt.value = `${c.nombre} ${c.apellido || ''}`;
+                        opt.dataset.id = c.id;
+                        opt.dataset.cuit = c.cuit || '';
+                        dlCli.appendChild(opt);
+                    });
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function agregarFila(item = null) {
+            const tbody = document.getElementById('tablaItems');
+            const tr = document.createElement('tr');
+
+            const prod = item ? item.descripcion : '';
+            const cod = item ? item.producto_codigo : '';
+            const cant = item ? item.cantidad : 1;
+            const uni = item ? item.unidad : 'un';
+            const precio = item ? item.precio_unitario : 0;
+            const sub = item ? item.subtotal : 0;
+
+            let unitHtml = `<input type="text" class="input-unidad" value="${uni}" onchange="recalcRow(this)">`;
+            let factor = 1;
+            let precioBase = precio;
+
+            // Logica inteligente para restaurar select en edicion
+            if (item && item.producto_codigo) {
+                const pObj = productosCache.find(p => p.codigo === item.producto_codigo);
+                if (pObj) {
+                    if (pObj.unidad_alternativa) {
+                        unitHtml = buildUnitSelect(pObj, uni);
+                        // Ajustar precio base inverso
+                        let f = (uni === pObj.unidad_alternativa) ? (pObj.factor_conversion || 1) : 1;
+                        if (f === 0) f = 1;
+                        precioBase = precio / f;
+                        factor = f;
+                    }
+                }
+            }
+
+            tr.innerHTML = `
+                <td>
+                    <input type="text" list="productosList" class="input-prod" onchange="productoSeleccionado(this)" placeholder="Buscar..." value="${prod}">
+                    <input type="hidden" class="input-cod" value="${cod}">
+                    <input type="hidden" class="input-factor" value="${factor}"> 
+                    <input type="hidden" class="input-precio-base" value="${precioBase}">
+                </td>
+                <td><input type="number" class="input-cant" value="${cant}" min="0.1" step="any" onchange="recalcRow(this)"></td>
+                <td class="td-unidad">${unitHtml}</td>
+                <td><input type="number" class="input-precio" value="${precio}" step="0.01" onchange="precioManual(this)"></td>
+                <td><input type="number" class="input-subtotal" value="${sub.toFixed(2)}" disabled></td>
+                <td><button class="btn-remove" onclick="borrarFila(this)">&times;</button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        function buildUnitSelect(prod, selectedUnit) {
+            const u1 = prod.unidad_preferente || 'un';
+            const u2 = prod.unidad_alternativa;
+            let html = `<select class="input-unidad form-control" style="padding:4px; height:auto;" onchange="cambioUnidad(this)">`;
+            html += `<option value="${u1}" ${u1 === selectedUnit ? 'selected' : ''}>${u1}</option>`;
+            if (u2) html += `<option value="${u2}" ${u2 === selectedUnit ? 'selected' : ''}>${u2}</option>`;
+            html += `</select>`;
+            return html;
+        }
+
+        function productoSeleccionado(input) {
+            const row = input.closest('tr');
+            const val = input.value;
+            const p = productosMap[val];
+
+            if (p) {
+                row.querySelector('.input-cod').value = p.codigo;
+                const tdUni = row.querySelector('.td-unidad');
+                if (p.unidad_alternativa) {
+                    tdUni.innerHTML = buildUnitSelect(p, p.unidad_preferente);
+                } else {
+                    tdUni.innerHTML = `<input type="text" class="input-unidad" value="${p.unidad_preferente || 'un'}" onchange="recalcRow(this)">`;
+                }
+
+                // Precio Base: costo * 1.5
+                let pBase = (p.costo_neto || 0) * 1.5;
+                row.querySelector('.input-precio-base').value = pBase;
+                row.querySelector('.input-factor').value = 1;
+                actualizarPrecioVisual(row);
+            }
+        }
+
+        function cambioUnidad(select) {
+            const row = select.closest('tr');
+            const nuevaUnidad = select.value;
+            const cod = row.querySelector('.input-cod').value;
+            const p = productosCache.find(x => x.codigo === cod);
+            if (!p) return;
+
+            let nuevoFactor = 1;
+            if (p.unidad_alternativa && nuevaUnidad === p.unidad_alternativa) {
+                nuevoFactor = p.factor_conversion || 1;
+            }
+            row.querySelector('.input-factor').value = nuevoFactor;
+            actualizarPrecioVisual(row);
+        }
+
+        function actualizarPrecioVisual(row) {
+            const pBase = parseFloat(row.querySelector('.input-precio-base').value) || 0;
+            const factor = parseFloat(row.querySelector('.input-factor').value) || 1;
+            const tipo = document.getElementById('selectTipoFactura').value;
+            let precioFinal = pBase * factor;
+            if (tipo === 'A') precioFinal = precioFinal / 1.21;
+            row.querySelector('.input-precio').value = precioFinal.toFixed(2);
+            recalcRow(row.querySelector('.input-precio'));
+        }
+
+        // Cambio explicito tipo FC
+        function cambioTipoFactura() {
+            document.querySelectorAll('#tablaItems tr').forEach(row => {
+                if (row.querySelector('.input-precio-base').value > 0) actualizarPrecioVisual(row);
+            });
+            recalcAll();
+        }
+
+        function precioManual(input) { recalcRow(input); } // User overrides auto logic
+
+        function recalcRow(el) {
+            const row = el.closest('tr');
+            const cant = parseFloat(row.querySelector('.input-cant').value) || 0;
+            const precio = parseFloat(row.querySelector('.input-precio').value) || 0;
+            const sub = cant * precio;
+            row.querySelector('.input-subtotal').value = sub.toFixed(2);
+            recalcAll();
+        }
+
+        function recalcAll() {
+            const tipo = document.getElementById('selectTipoFactura').value;
+            document.getElementById('lblPrecioType').textContent = tipo === 'A' ? '(Neto)' : '(Final)';
+            document.getElementById('rowIva').style.display = tipo === 'A' ? 'flex' : 'none';
+
+            // NO LLAMAR A actualizarPrecioVisual AQUI - FIX BUG PRECIO MANUAL
+
+            let sumSub = 0;
+            document.querySelectorAll('.input-subtotal').forEach(i => sumSub += parseFloat(i.value || 0));
+            let envio = document.getElementById('checkEnvio').checked ? parseFloat(document.getElementById('costoEnvio').value) : 0;
+            let iva = tipo === 'A' ? sumSub * 0.21 : 0;
+            let total = sumSub + iva + envio;
+
+            document.getElementById('lblSubtotalProd').textContent = formatCurrency(sumSub);
+            document.getElementById('lblIva').textContent = formatCurrency(iva);
+            document.getElementById('lblEnvio').textContent = formatCurrency(envio);
+            document.getElementById('rowEnvioSummary').style.display = envio > 0 ? 'flex' : 'none';
+            document.getElementById('lblTotalFinal').textContent = formatCurrency(total);
+        }
+
+        function formatCurrency(v) { return '$ ' + v.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+        function borrarFila(btn) { btn.closest('tr').remove(); recalcAll(); }
+
+        // --- CRUD / UI ---
+        function abrirModalNuevo() {
+            document.getElementById('editPresupuestoId').value = '';
+            document.getElementById('modalTitle').textContent = 'Nuevo Presupuesto';
+            document.getElementById('tablaItems').innerHTML = '';
+            document.getElementById('inputCliente').value = '';
+            document.getElementById('clienteId').value = '';
+            document.getElementById('checkEnvio').checked = false;
+            document.getElementById('divEnvio').style.display = 'none';
+            document.getElementById('selectTipoFactura').value = 'B';
+            agregarFila();
+            setTimeout(recalcAll, 50);
+            document.getElementById('modalPresupuesto').classList.add('active');
+        }
+
+        async function editarPresupuesto(id) {
+            try {
+                const res = await fetch(`/api/presupuestos/${id}`);
+                if (!res.ok) return;
+                const p = await res.json();
+
+                document.getElementById('editPresupuestoId').value = p.id;
+                document.getElementById('modalTitle').textContent = `Editar Presupuesto #${p.id}`;
+                document.getElementById('inputCliente').value = p.nombre_cliente;
+                document.getElementById('clienteId').value = p.cliente_id || '';
+                document.getElementById('clienteCuit').value = p.cuit_cliente || '';
+                document.getElementById('selectTipoFactura').value = p.tipo_factura || 'B';
+                document.getElementById('validezDias').value = p.validez_dias || 15;
+                document.getElementById('obsInternas').value = p.observaciones || '';
+
+                if (p.costo_envio > 0 || p.descripcion_envio) {
+                    document.getElementById('checkEnvio').checked = true;
+                    document.getElementById('divEnvio').style.display = 'block';
+                    document.getElementById('costoEnvio').value = p.costo_envio;
+                    document.getElementById('descEnvio').value = p.descripcion_envio;
+                } else {
+                    document.getElementById('checkEnvio').checked = false;
+                    document.getElementById('divEnvio').style.display = 'none';
+                    document.getElementById('costoEnvio').value = 0;
+                }
+
+                const pt = p.metodo_pago_texto || '';
+                document.getElementById('chkTransf').checked = pt.includes('Transferencia');
+                document.getElementById('chkEcheq').checked = pt.includes('Echeq');
+                document.getElementById('chkEfvo').checked = pt.includes('Efectiv');
+
+                const tbody = document.getElementById('tablaItems');
+                tbody.innerHTML = '';
+                if (productosCache.length === 0) await cargarDatos();
+                p.items.forEach(async item => agregarFila(item));
+                setTimeout(recalcAll, 50);
+                document.getElementById('modalPresupuesto').classList.add('active');
+            } catch (e) { console.error(e); }
+        }
+
+        async function eliminarPresupuesto(id) {
+            Swal.fire({ title: '¿Eliminar?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí', confirmButtonColor: '#d33' }).then(async (r) => {
+                if (r.isConfirmed) { await fetch(`/api/presupuestos/${id}`, { method: 'DELETE' }); cargarPresupuestos(); }
+            });
+        }
+
+        async function cargarPresupuestos() {
+            const tbody = document.getElementById('listaPresupuestos');
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center">Cargando...</td></tr>';
+            try {
+                const res = await fetch('/api/presupuestos/');
+                const data = await res.json();
+                tbody.innerHTML = '';
+                if (data.length === 0) { tbody.innerHTML = '<tr><td colspan="7" class="text-center">Sin presupuestos</td></tr>'; return; }
+                data.forEach(p => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td>#${p.id}</td><td>${new Date(p.fecha).toLocaleDateString()}</td><td>${p.nombre_cliente || 'CF'}</td><td>${p.tipo_factura}</td><td>${p.subtotal > 0 ? 'Activo' : 'Borrador'}</td><td style="color:var(--primary);font-weight:bold;">$ ${p.total.toLocaleString()}</td><td style="text-align:right;"><button class="btn-icon" onclick="imprimirPresupuesto(${p.id})"><i class="fas fa-print"></i></button> <button class="btn-icon" onclick="editarPresupuesto(${p.id})" style="color:#FFC107"><i class="fas fa-pen"></i></button> <button class="btn-icon" onclick="eliminarPresupuesto(${p.id})" style="color:#d33"><i class="fas fa-trash"></i></button></td>`;
+                    tbody.appendChild(tr);
+                });
+            } catch (e) { }
+        }
+
+        async function guardarPresupuesto() {
+            const items = [];
+            document.querySelectorAll('#tablaItems tr').forEach(tr => {
+                const prod = tr.querySelector('.input-prod').value;
+                if (!prod) return;
+                let uniVal = 'un';
+                const uniInput = tr.querySelector('.input-unidad');
+                if (uniInput) uniVal = uniInput.value;
+                items.push({
+                    producto_codigo: tr.querySelector('.input-cod').value || null,
+                    descripcion: prod,
+                    cantidad: parseFloat(tr.querySelector('.input-cant').value),
+                    unidad: uniVal,
+                    precio_unitario: parseFloat(tr.querySelector('.input-precio').value),
+                    subtotal: parseFloat(tr.querySelector('.input-subtotal').value)
+                });
+            });
+            if (items.length === 0) return Swal.fire('Error', 'Agregue items', 'warning');
+
+            let pagos = [];
+            if (document.getElementById('chkTransf').checked) pagos.push('Transferencia');
+            if (document.getElementById('chkEcheq').checked) pagos.push('Echeq');
+            if (document.getElementById('chkEfvo').checked) pagos.push('Efectivo');
+
+            const tipo = document.getElementById('selectTipoFactura').value;
+            let subtotal = items.reduce((a, b) => a + b.subtotal, 0);
+            let envio = document.getElementById('checkEnvio').checked ? parseFloat(document.getElementById('costoEnvio').value) : 0;
+            let iva = tipo === 'A' ? subtotal * 0.21 : 0;
+            let total = subtotal + iva + envio;
+            const editId = document.getElementById('editPresupuestoId').value;
+            const data = { tipo_factura: tipo, cliente_id: document.getElementById('clienteId').value || null, nombre_cliente: document.getElementById('inputCliente').value || 'CF', cuit_cliente: document.getElementById('clienteCuit').value, items: items, costo_envio: envio, descripcion_envio: document.getElementById('descEnvio').value, validez_dias: parseInt(document.getElementById('validezDias').value), observaciones: document.getElementById('obsInternas').value, metodo_pago_texto: pagos.join(', '), subtotal: subtotal, iva_total: iva, total: total };
+
+            const method = editId ? 'PUT' : 'POST';
+            const url = editId ? `/api/presupuestos/${editId}` : '/api/presupuestos/';
+            try {
+                const res = await fetch(url, { method: method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+                if (res.ok) { const saved = await res.json(); cerrarModal(); cargarPresupuestos(); imprimirPresupuesto(saved.id); }
+                else Swal.fire('Error', 'Error al guardar', 'error');
+            } catch (e) { }
+        }
+
+        function cerrarModal() { document.getElementById('modalPresupuesto').classList.remove('active'); }
+        function toggleEnvio() { const chk = document.getElementById('checkEnvio').checked; document.getElementById('divEnvio').style.display = chk ? 'block' : 'none'; if (!chk) document.getElementById('costoEnvio').value = 0; recalcAll(); }
+        function selCliente() { const val = document.getElementById('inputCliente').value; const opt = Array.from(document.getElementById('clientesList').options).find(o => o.value === val); if (opt) { document.getElementById('clienteId').value = opt.dataset.id; document.getElementById('clienteCuit').value = opt.dataset.cuit; } }
+        async function imprimirPresupuesto(id) {
+            try {
+                Swal.fire({ title: 'Generando PDF', didOpen: () => Swal.showLoading() });
+                const res = await fetch(`/api/presupuestos/${id}`);
+                const p = await res.json();
+                Swal.close();
+                document.getElementById('printId').textContent = p.id;
+                document.getElementById('printCliente').textContent = p.nombre_cliente;
+                document.getElementById('printCuit').textContent = p.cuit_cliente || '-';
+                document.getElementById('printFecha').textContent = new Date(p.fecha).toLocaleDateString();
+                document.getElementById('printValidez').textContent = p.validez_dias;
+                const tbody = document.getElementById('printTablaBody'); tbody.innerHTML = '';
+                p.items.forEach(i => {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `<td>${i.producto_codigo || '-'}</td><td style="text-align:left;">${i.descripcion}</td><td style="text-align:center;">${i.cantidad}</td><td style="text-align:center;">${i.unidad}</td><td style="text-align:right;">$ ${i.precio_unitario.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td><td style="text-align:right;">$ ${i.subtotal.toLocaleString('es-AR', { minimumFractionDigits: 2 })}</td>`;
+                    tbody.appendChild(tr);
+                });
+                document.getElementById('printSubtotal').textContent = formatCurrency(p.subtotal);
+                document.getElementById('printEnvio').textContent = formatCurrency(p.costo_envio);
+                document.getElementById('printTotal').textContent = formatCurrency(p.total);
+                if (p.tipo_factura === 'A') { document.getElementById('printRowIva').style.display = 'flex'; document.getElementById('printIva').textContent = formatCurrency(p.iva_total); } else { document.getElementById('printRowIva').style.display = 'none'; }
+                const pt = p.metodo_pago_texto || '';
+                document.getElementById('boxTransf').className = 'pdf-badge-check ' + (pt.includes('Transferencia') ? 'checked' : '');
+                document.getElementById('boxEcheq').className = 'pdf-badge-check ' + (pt.includes('Echeq') ? 'checked' : '');
+                document.getElementById('boxEfvo').className = 'pdf-badge-check ' + (pt.includes('Efectiv') ? 'checked' : '');
+                if (p.costo_envio > 0 || p.descripcion_envio) { document.getElementById('printDescEnvio').style.display = 'block'; document.getElementById('txtDescEnvio').textContent = p.descripcion_envio || 'Incluido'; } else { document.getElementById('printDescEnvio').style.display = 'none'; }
+                setTimeout(() => window.print(), 300);
+            } catch (e) { }
+        }
+    </script>
+</body>
+
+</html>

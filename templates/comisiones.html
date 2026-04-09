@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comisiones | CRM Ferronik</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/static/styles.css">
+
+    <style>
+        .page-layout {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 25px;
+            height: calc(100vh - 120px);
+        }
+
+        .new-vendor-wrapper {
+            margin-top: 15px;
+            margin-bottom: 5px;
+            animation: slideDown 0.2s ease-out;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .integrated-input-group {
+            display: flex;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            padding: 4px;
+            padding-left: 15px;
+            transition: all 0.3s;
+        }
+
+        .integrated-input-group:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 15px rgba(0, 229, 255, 0.15);
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        .modern-input-ghost {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            outline: none;
+            padding: 8px 0;
+            min-width: 0;
+        }
+
+        .modern-input-ghost::placeholder {
+            color: var(--text-secondary);
+            opacity: 0.6;
+        }
+
+        .btn-circle-action {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: none;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-left: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            flex-shrink: 0;
+        }
+
+        .btn-circle-action:hover {
+            transform: scale(1.1);
+            filter: brightness(1.2);
+            box-shadow: 0 0 15px var(--primary);
+        }
+
+        .vendedores-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            height: 100%;
+        }
+
+        .lista-container {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .vendedor-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .vendedor-card:hover {
+            border-color: var(--primary);
+            background: rgba(255, 255, 255, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .vendedor-card.active {
+            border-color: var(--primary);
+            background: rgba(0, 229, 255, 0.1);
+            box-shadow: 0 4px 12px rgba(0, 229, 255, 0.1);
+        }
+
+        .vendedor-card.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: var(--primary);
+        }
+
+        .vendedor-info h4 {
+            margin: 0;
+            font-size: 1rem;
+            color: var(--text-primary);
+        }
+
+        .vendedor-info span {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .saldo-badge {
+            font-weight: 700;
+            font-size: 1rem;
+        }
+
+        .saldo-positivo {
+            color: #ff6b6b;
+        }
+
+        .saldo-negativo {
+            color: var(--success);
+        }
+
+        .detalle-panel {
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 25px;
+            height: 100%;
+        }
+
+        .detalle-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 20px;
+        }
+
+        .saldo-gigante {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #ff6b6b;
+            text-shadow: 0 2px 10px rgba(255, 107, 107, 0.2);
+        }
+
+        .actions-bar {
+            margin-bottom: 20px;
+        }
+
+        .table-container {
+            flex: 1;
+            overflow-y: auto;
+        }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            width: 100%;
+            max-width: 450px;
+            border-radius: 12px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+            animation: modalFadeIn 0.3s ease;
+        }
+
+        @keyframes modalFadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Animaciones para campos dinámicos */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                height: 0;
+            }
+
+            to {
+                opacity: 1;
+                height: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Ferronik</h1><span class="subtitle">CRM</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/ventas">Ventas</a></li>
+            <li><a href="/compras">Compras</a></li>
+            <li><a href="/proveedores">Proveedores</a></li>
+            <li><a href="/gastos">Gastos</a></li>
+            <li><a href="/cajas">Cajas</a></li>
+            <li><a href="/productos">Inventario</a></li>
+            <li><a href="/clientes">Clientes</a></li>
+            <li><a href="/comisiones" class="active">Comisiones</a></li>
+            <li><a href="/presupuestos">Presupuestos</a></li>
+            <li><a href="/chequera">Chequera</a></li>
+            <li><a href="/reportes">Reportes</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>Gestión de Comisiones</h2>
+        </header>
+
+        <div class="page-layout">
+            <!-- PANEL IZQUIERDO -->
+            <div class="vendedores-panel">
+                <div class="card" style="margin-bottom:0; flex-shrink:0;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+                        <h3 style="margin:0;">Vendedores</h3>
+                        <button class="btn btn-outline-primary btn-sm" onclick="toggleFormVendedor()"
+                            style="border-radius:20px; padding: 5px 15px; font-size:0.85rem; border: 1px solid var(--primary); color: var(--primary); background: transparent;">
+                            <i class="fas fa-plus"></i> Nuevo
+                        </button>
+                    </div>
+                    <div id="formVendedor" class="new-vendor-wrapper" style="display:none;">
+                        <div class="integrated-input-group">
+                            <input type="text" id="nombreVendedorInput" placeholder="Nombre del vendedor..."
+                                class="modern-input-ghost" autocomplete="off">
+                            <button onclick="crearVendedor()" class="btn-circle-action" title="Guardar">
+                                <i class="fas fa-check"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div class="lista-container" id="listaVendedores">
+                    <div style="text-align:center; padding:20px; color:var(--text-secondary);">
+                        <i class="fas fa-circle-notch fa-spin"></i> Cargando...
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL DERECHO -->
+            <div id="emptyState" class="detalle-panel empty-state">
+                <div style="opacity:0.3; margin-bottom:20px;">
+                    <i class="fas fa-hand-holding-dollar" style="font-size:5rem;"></i>
+                </div>
+                <h2>Gestión de Comisiones</h2>
+                <p>Selecciona un vendedor de la izquierda para ver su cuenta corriente y registrar pagos.</p>
+            </div>
+
+            <div id="panelDetalle" class="detalle-panel" style="display:none;">
+                <div class="detalle-header">
+                    <div>
+                        <h2 id="nombreVendedorActivo" style="margin:0;">Nombre Vendedor</h2>
+                        <span class="badge"
+                            style="background:var(--bg-main); margin-top:5px; padding:4px 8px; border-radius:4px; font-size:0.8rem;">Cuenta
+                            Corriente</span>
+                    </div>
+                    <div style="text-align:right;">
+                        <div
+                            style="font-size:0.85rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:1px;">
+                            Saldo Pendiente</div>
+                        <div id="saldoActual" class="saldo-gigante">$ 0.00</div>
+                    </div>
+                </div>
+                <div class="actions-bar">
+                    <button class="btn btn-primary btn-lg" onclick="abrirModalPago()">
+                        <i class="fas fa-money-bill-wave me-2"></i> Registrar Pago
+                    </button>
+                    <button class="btn btn-outline" onclick="abrirModalAjuste()" style="margin-left:10px;">
+                        <i class="fas fa-edit me-2"></i> Ajuste
+                    </button>
+                </div>
+                <h3 style="margin-bottom:15px; font-size:1.1rem; color:var(--text-secondary);">Historial de Movimientos
+                </h3>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Descripción</th>
+                                <th>Tipo</th>
+                                <th style="text-align:right;">Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaMovimientos"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL PAGO -->
+    <div id="modalPago" class="modal">
+        <div class="modal-content">
+            <div class="modal-header"
+                style="display:flex; justify-content:space-between; margin-bottom:20px; border-bottom:1px solid #333; padding-bottom:15px;">
+                <h3 style="margin:0;">Registrar Pago</h3>
+                <button onclick="cerrarModalPago()"
+                    style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <div style="padding:0 10px;">
+                <div class="form-group mb-3">
+                    <label style="display:block; color:var(--text-secondary); margin-bottom:5px;">Monto a Pagar</label>
+                    <div style="position:relative;">
+                        <span style="position:absolute; left:10px; top:10px; color:var(--text-secondary);">$</span>
+                        <input type="number" id="montoPago" class="form-control" placeholder="0.00"
+                            style="padding-left:25px; font-size:1.2rem; font-weight:bold;">
+                    </div>
+                </div>
+                <div class="form-group mb-3">
+                    <label style="display:block; color:var(--text-secondary); margin-bottom:5px;">Descripción</label>
+                    <input type="text" id="descPago" class="form-control" value="Pago de comisiones">
+                </div>
+
+                <!-- METODO DE PAGO CON LOGICA DINAMICA -->
+                <div class="form-group mb-3">
+                    <label style="display:block; color:var(--text-secondary); margin-bottom:5px;">Método de Pago</label>
+                    <select id="metodoPago" class="form-control" style="background:#2a2a3e; color:white; padding:10px;"
+                        onchange="verificarMetodoPago()">
+                        <option value="efectivo">Efectivo (Caja Chica)</option>
+                        <option value="transferencia">Transferencia Bancaria</option>
+                        <option value="mercadopago">MercadoPago</option>
+                        <option value="transferencia_terceros" style="color:#4caf50; font-weight:bold;">Transferencia
+                            Cliente (Saldo a Favor/Pago Directo)</option>
+                    </select>
+                </div>
+
+                <!-- SELECTOR DE CLIENTE (Oculto por defecto) -->
+                <div id="grupoCliente" class="form-group mb-3" style="display:none; animation: fadeIn 0.3s forwards;">
+                    <label style="display:block; color:var(--text-secondary); margin-bottom:5px; color:#4caf50;">Cliente
+                        (Origen de Fondos)</label>
+                    <select id="clienteSelect" class="form-control"
+                        style="background:#2a2a3e; color:white; padding:10px; border-color:#4caf50;">
+                        <option value="">Cargando clientes...</option>
+                    </select>
+                    <small style="color:var(--text-secondary); display:block; margin-top:5px; font-size:0.8rem;">
+                        <i class="fas fa-info-circle"></i> Se descontará de la Cuenta Corriente del cliente.
+                    </small>
+                </div>
+
+                <!-- ORIGEN (Se oculta si es terceros) -->
+                <div id="grupoDestino" class="form-group mb-4">
+                    <label style="display:block; color:var(--text-secondary); margin-bottom:5px;">Origen de Fondos (Caja
+                        Propia)</label>
+                    <select id="destinoCaja" class="form-control"
+                        style="background:#2a2a3e; color:white; padding:10px;">
+                        <option value="caja_efectivo">Caja Efectivo</option>
+                        <option value="santander">Banco Santander</option>
+                        <option value="mercadopago">MercadoPago</option>
+                    </select>
+                </div>
+
+                <button onclick="guardarPago()" class="btn btn-primary w-100"
+                    style="padding:12px; font-weight:600;">CONFIRMAR PAGO</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        let currentVendedorId = null;
+        let vendedoresCache = [];
+        let clientesCache = [];
+
+        document.addEventListener('DOMContentLoaded', () => {
+            cargarVendedores();
+            cargarClientes();
+        });
+
+        function toggleFormVendedor() {
+            const el = document.getElementById('formVendedor');
+            el.style.display = el.style.display === 'none' ? 'block' : 'none';
+            if (el.style.display === 'block') document.getElementById('nombreVendedorInput').focus();
+        }
+
+        async function cargarVendedores() {
+            try {
+                const res = await fetch('/api/vendedores/');
+                vendedoresCache = await res.json();
+                renderVendedores();
+            } catch (e) { console.error(e); }
+        }
+
+        async function cargarClientes() {
+            try {
+                const res = await fetch('/api/clientes/');
+                // Asumo que devuelve lista de clientes. Si hay paginacion, cuidado. 
+                // Si son muchos clientes, lo ideal seria buscador, pero para este paso cargamos lista simple.
+                // Si la API devuelve {items: ...} ajustamos. Normalmente /api/clientes devuelve lista directa en este proyecto.
+                clientesCache = await res.json();
+
+                const sel = document.getElementById('clienteSelect');
+                sel.innerHTML = '<option value="">Seleccione Cliente...</option>';
+                clientesCache.forEach(c => {
+                    sel.innerHTML += `<option value="${c.id}">${c.nombre}</option>`;
+                });
+            } catch (e) { console.error("Error cargando clientes", e); }
+        }
+
+        function renderVendedores() {
+            const container = document.getElementById('listaVendedores');
+            container.innerHTML = '';
+            if (vendedoresCache.length === 0) { container.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-secondary);">No hay vendedores</div>'; return; }
+            vendedoresCache.forEach(v => {
+                const div = document.createElement('div');
+                div.className = `vendedor-card ${currentVendedorId === v.id ? 'active' : ''}`;
+                div.onclick = () => verDetalle(v);
+                const saldo = v.saldo || 0;
+                const saldoFmt = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(saldo);
+                div.innerHTML = `
+                    <div class="vendedor-info"><h4>${v.nombre}</h4><span>${v.activo ? 'Activo' : 'Inactivo'}</span></div>
+                    <div class="saldo-badge ${saldo > 0 ? 'saldo-positivo' : 'saldo-negativo'}">${saldoFmt}</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+        async function crearVendedor() { /* IDEM ANTERIOR */
+            const nombre = document.getElementById('nombreVendedorInput').value;
+            if (!nombre) return;
+            try {
+                await fetch('/api/vendedores/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre }) });
+                document.getElementById('nombreVendedorInput').value = ''; toggleFormVendedor(); cargarVendedores();
+            } catch (e) { }
+        }
+
+        function verDetalle(vendedor) {
+            currentVendedorId = vendedor.id; renderVendedores();
+            document.getElementById('emptyState').style.display = 'none'; document.getElementById('panelDetalle').style.display = 'flex';
+            document.getElementById('nombreVendedorActivo').textContent = vendedor.nombre;
+            document.getElementById('saldoActual').textContent = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(vendedor.saldo || 0);
+            document.getElementById('saldoActual').style.color = (vendedor.saldo || 0) > 0 ? '#ff6b6b' : '#4caf50';
+            cargarHistorial(vendedor.id);
+        }
+
+        async function cargarHistorial(id) {
+            const tbody = document.getElementById('tablaMovimientos'); tbody.innerHTML = '<tr><td colspan="4" align="center">Cargando...</td></tr>';
+            try {
+                const res = await fetch(`/api/vendedores/${id}`);
+                const data = await res.json();
+                document.getElementById('saldoActual').textContent = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(data.saldo);
+                tbody.innerHTML = '';
+                if (data.movimientos.length === 0) { tbody.innerHTML = '<tr><td colspan="4" align="center" style="color:grey">Sin datos</td></tr>'; return; }
+                data.movimientos.forEach(m => {
+                    const tr = document.createElement('tr'); const esPago = m.tipo === 'debe';
+                    tr.innerHTML = `<td>${new Date(m.fecha).toLocaleDateString()}</td><td style="color:#ccc">${m.descripcion || ''}</td>
+                    <td>${esPago ? '<span class="badge" style="color:#66bb6a;background:#1b3320">PAGO</span>' : '<span class="badge" style="color:#ffca28;background:#332b1b">COMISIÓN</span>'}</td>
+                    <td align="right" style="color:${esPago ? '#66bb6a' : '#ff6b6b'}">${esPago ? '-' : '+'} ${new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(m.monto)}</td>`;
+                    tbody.appendChild(tr);
+                });
+            } catch (e) { }
+        }
+
+        function abrirModalPago() { document.getElementById('modalPago').classList.add('active'); document.getElementById('montoPago').focus(); }
+        function cerrarModalPago() { document.getElementById('modalPago').classList.remove('active'); }
+        function abrirModalAjuste() { Swal.fire('Info', 'Próximamente', 'info'); }
+
+        function verificarMetodoPago() {
+            const val = document.getElementById('metodoPago').value;
+            const isTerceros = val === 'transferencia_terceros';
+            document.getElementById('grupoCliente').style.display = isTerceros ? 'block' : 'none';
+            document.getElementById('grupoDestino').style.display = isTerceros ? 'none' : 'block';
+        }
+
+        async function guardarPago() {
+            const monto = parseFloat(document.getElementById('montoPago').value);
+            const desc = document.getElementById('descPago').value;
+            const metodo = document.getElementById('metodoPago').value;
+            const destino = document.getElementById('destinoCaja').value;
+
+            let clienteId = null;
+            if (metodo === 'transferencia_terceros') {
+                clienteId = document.getElementById('clienteSelect').value;
+                if (!clienteId) return Swal.fire('Error', 'Seleccione un Cliente', 'warning');
+            }
+
+            if (!monto || monto <= 0) return Swal.fire('Error', 'Monto inválido', 'warning');
+
+            try {
+                const res = await fetch('/api/vendedores/movimiento', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        vendedor_id: currentVendedorId,
+                        tipo: 'debe',
+                        monto: monto,
+                        descripcion: desc,
+                        metodo_pago: metodo,
+                        destino_caja: destino,
+                        cliente_id: clienteId ? parseInt(clienteId) : null
+                    })
+                });
+                if (res.ok) {
+                    Swal.fire({ toast: true, position: 'top-end', icon: 'success', title: 'Pago registrado', showConfirmButton: false, timer: 1500 });
+                    cerrarModalPago();
+                    document.getElementById('montoPago').value = '';
+                    const v = vendedoresCache.find(x => x.id === currentVendedorId);
+                    if (v) verDetalle(v); cargarVendedores();
+                } else {
+                    const err = await res.json();
+                    Swal.fire('Error', err.detail || 'Error', 'error');
+                }
+            } catch (e) { Swal.fire('Error', 'Conexión', 'error'); }
+        }
+    </script>
+</body>
+
+</html>

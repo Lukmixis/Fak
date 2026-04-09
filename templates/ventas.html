@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ventas - CRM Ferronik</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        :root {
+            color-scheme: dark;
+        }
+
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+
+            #modalDetalle,
+            #modalDetalle * {
+                visibility: visible;
+            }
+
+            #modalDetalle {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                height: 100%;
+                background: white;
+                z-index: 9999;
+                display: block !important;
+            }
+
+            .modal-content {
+                box-shadow: none;
+                border: none;
+                background: white;
+                color: black;
+            }
+
+            #detalleImprimible {
+                width: 100%;
+                color: black;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .print-table {
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 20px;
+                color: black;
+            }
+
+            .print-table th,
+            .print-table td {
+                border: 1px solid #000;
+                padding: 8px;
+                text-align: left;
+            }
+
+            .print-header {
+                text-align: center;
+                margin-bottom: 20px;
+                color: black;
+            }
+
+            h2,
+            h3,
+            p,
+            strong {
+                color: black !important;
+            }
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .kpi-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .kpi-value {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .kpi-value.positive {
+            color: var(--success);
+        }
+
+        .kpi-value.negative {
+            color: var(--danger);
+        }
+
+        .filters-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: flex-end;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            flex: 0 0 auto;
+        }
+
+        .filter-group label {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .filters-card input[type="date"],
+        .filters-card select {
+            background-color: var(--bg-dark) !important;
+            border: 1px solid var(--border) !important;
+            color: var(--text-primary) !important;
+            padding: 8px 12px;
+            border-radius: var(--radius-md);
+            font-family: inherit;
+            font-size: 0.85rem;
+            min-width: 140px;
+            width: auto;
+            appearance: none;
+            -webkit-appearance: none;
+            height: 38px;
+        }
+
+        .filters-card select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2394a3b8' viewBox='0 0 16 16'%3E%3Cpath d='M7.247 11.14 2.451 5.658C1.885 5.013 2.345 4 3.204 4h9.592a1 1 0 0 1 .753 1.659l-4.796 5.48a1 1 0 0 1-1.506 0z'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 12px center;
+            padding-right: 30px;
+        }
+
+        .filters-card input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1);
+            cursor: pointer;
+            opacity: 0.6;
+            transform: scale(0.9);
+        }
+
+        .quick-filters {
+            display: flex;
+            gap: 8px;
+            margin-left: auto;
+            padding-bottom: 2px;
+        }
+
+        @media (max-width: 768px) {
+            .quick-filters {
+                margin-left: 0;
+                width: 100%;
+                margin-top: 10px;
+            }
+        }
+
+        .btn-filter-chip {
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 0 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            height: 38px;
+            display: flex;
+            align-items: center;
+            font-weight: 500;
+        }
+
+        .btn-filter-chip:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: rgba(59, 130, 246, 0.05);
+        }
+
+        .pagination-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            margin-top: 20px;
+            user-select: none;
+        }
+
+        .pagination-btn {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.85rem;
+        }
+
+        .pagination-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .pagination-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+        }
+
+        .pagination-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            border-color: transparent;
+        }
+
+        .pagination-info {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-left: 15px;
+        }
+
+        .form-grid-header {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            padding: 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            border-radius: var(--radius-md);
+        }
+
+        .items-section {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .items-header-row {
+            display: flex;
+            gap: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .item-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .item-row input,
+        .item-row select {
+            width: 100%;
+            padding: 8px;
+            font-size: 0.9rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            border-radius: var(--radius-md);
+        }
+
+        .btn-remove-simple {
+            background: none;
+            border: none;
+            color: var(--danger);
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+
+        /* PANEL RESUMEN FINANCIERO */
+        .resumen-financiero {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%);
+            border: 2px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .resumen-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .resumen-row:last-child {
+            border-bottom: none;
+        }
+
+        .resumen-label {
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .resumen-value {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .resumen-total {
+            background: rgba(59, 130, 246, 0.2);
+            padding: 15px;
+            border-radius: var(--radius-md);
+            margin-top: 10px;
+        }
+
+        .resumen-total .resumen-label {
+            font-size: 1.1rem;
+            color: var(--primary);
+        }
+
+        .resumen-total .resumen-value {
+            font-size: 1.5rem;
+            color: var(--primary);
+        }
+
+        .ganancia-positiva {
+            color: var(--success) !important;
+        }
+
+        .ganancia-negativa {
+            color: var(--danger) !important;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Ferronik</h1><span class="subtitle">CRM</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/ventas" class="active">Ventas</a></li>
+            <li><a href="/compras">Compras</a></li>
+            <li><a href="/proveedores">Proveedores</a></li>
+            <li><a href="/gastos">Gastos</a></li>
+            <li><a href="/cajas">Cajas</a></li>
+            <li><a href="/productos">Inventario</a></li>
+            <li><a href="/clientes">Clientes</a></li>
+            <li><a href="/comisiones">Comisiones</a></li>
+            <li><a href="/presupuestos">Presupuestos</a></li>
+            <li><a href="/chequera">Chequera</a></li>
+            <li><a href="/reportes">Reportes</a></li>
+        </ul>
+    </nav>
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>Gestión de Ventas</h2>
+            <div class="actions"><button class="btn btn-primary" onclick="abrirModalVenta('mostrador_iva')">+ Nueva
+                    Venta</button></div>
+        </header>
+        <section class="ventas-section">
+            <div class="kpi-grid" id="kpiContainer">
+                <div class="kpi-card"><span class="kpi-label">Total Ventas Bruto</span><span class="kpi-value"
+                        id="kpiBruto">$0.00</span></div>
+                <div class="kpi-card"><span class="kpi-label">Total Ventas Neto</span><span class="kpi-value"
+                        id="kpiNeto">$0.00</span></div>
+                <div class="kpi-card"><span class="kpi-label">Total IVA Débito</span><span class="kpi-value"
+                        id="kpiIVA">$0.00</span></div>
+                <div class="kpi-card"><span class="kpi-label">Ganancia Neta</span><span class="kpi-value positive"
+                        id="kpiGanancia">$0.00</span></div>
+            </div>
+            <div class="filters-card">
+                <div class="filter-group"><label>Tipo</label><select id="filtroTipo" onchange="resetAndFilter()">
+                        <option value="">Todas</option>
+                        <option value="mercadolibre">MercadoLibre</option>
+                        <option value="mostrador_iva">Mostrador IVA</option>
+                        <option value="mostrador_sin_iva">Sin IVA</option>
+                    </select></div>
+                <div class="filter-group"><label>Desde</label><input type="date" id="filtroDesde"
+                        onchange="resetAndFilter()"></div>
+                <div class="filter-group"><label>Hasta</label><input type="date" id="filtroHasta"
+                        onchange="resetAndFilter()"></div>
+                <div class="quick-filters"><button class="btn-filter-chip"
+                        onclick="setQuickFilter(0)">Hoy</button><button class="btn-filter-chip"
+                        onclick="setQuickFilter(7)">7 Días</button><button class="btn-filter-chip"
+                        onclick="setQuickFilter(30)">Mes</button></div>
+            </div>
+            <div class="data-card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Cliente</th>
+                            <th>Metodo</th>
+                            <th>Total</th>
+                            <th>Ganancia</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaVentas">
+                        <tr>
+                            <td colspan="9" class="empty-state">Cargando ventas...</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="pagination-container" id="paginationControls"></div>
+            </div>
+        </section>
+    </main>
+    <div id="modalDetalle" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header no-print">
+                <h3>Detalle de Venta</h3><button class="close-btn" onclick="cerrarModalDetalle()">&times;</button>
+            </div>
+            <div id="detalleImprimible" class="invoice-box"></div>
+            <div class="modal-footer no-print"><button class="btn btn-primary" onclick="window.print()">🖨️
+                    Imprimir</button><button class="btn btn-outline" onclick="cerrarModalDetalle()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+    <div id="modalVenta" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 id="tituloModalVenta">Nueva Venta</h3><button class="close-btn"
+                    onclick="cerrarModal()">&times;</button>
+            </div>
+            <form id="formVenta" onsubmit="guardarVentaCompleta(event)">
+                <div class="form-grid-header">
+                    <div class="form-group"><label>Tipo de Venta</label><select id="tipoVenta"
+                            onchange="actualizarFormulario()">
+                            <option value="mostrador_iva">Mostrador con IVA</option>
+                            <option value="mostrador_sin_iva">Mostrador sin IVA</option>
+                            <option value="mercadolibre">MercadoLibre</option>
+                        </select></div>
+                    <div class="form-group" id="grupoFactura"><label>Tipo de Factura</label><select id="tipoFactura"
+                            onchange="actualizarFormulario()">
+                            <option value="A">Factura A (Neto)</option>
+                            <option value="B">Factura B (Total)</option>
+                        </select></div>
+                    <div class="form-group">
+                        <label>Cliente</label>
+                        <select id="clienteVenta" onchange="toggleClienteSnapshot()">
+                            <option value="">Consumidor Final</option>
+                        </select>
+                        <input type="text" id="clienteSnapshot" class="form-control mt-1"
+                            style="display:none; font-size: 0.9rem; padding: 4px 8px; margin-top: 5px;"
+                            placeholder="Nombre opcional (Eventual)">
+                    </div>
+                    <div class="form-group"><label>Estado Entrega</label><select id="estadoEntrega">
+                            <option value="entregado">Entregado</option>
+                            <option value="pendiente">Pendiente (Acopio)</option>
+                        </select></div>
+                    <div class="form-group"><label>Metodo de Pago</label><select id="metodoPago"
+                            onchange="actualizarMetodoPagoUI()">
+                            <option value="efectivo">Efectivo</option>
+                            <option value="transferencia">Transferencia</option>
+                            <option value="cheque">Cheque</option>
+                            <option value="cuenta_corriente">Cuenta Corriente</option>
+                            <option value="mercadolibre">MercadoPago</option>
+                        </select></div>
+                </div>
+                <div id="campoDestinoCaja" class="form-group" style="display: none; margin-bottom: 15px;">
+                    <label>Destino de Fondos</label>
+                    <select id="destinoCaja" onchange="verificarDestinoProveedor()">
+                        <option value="santander">Banco Santander</option>
+                        <option value="mercadopago">Mercado Pago</option>
+                        <option value="caja_efectivo">Caja Efectivo</option>
+                        <option value="proveedor">Proveedor (Pago Directo)</option>
+                    </select>
+                </div>
+
+                <div id="campoProveedor" class="form-group" style="display: none; margin-bottom: 15px;">
+                    <label>Seleccione Proveedor</label>
+                    <select id="selProveedorDestino" class="form-select">
+                        <option value="">Cargando...</option>
+                    </select>
+                    <small style="color:var(--text-secondary); font-size:0.8rem;">El pago se descontará de la deuda con
+                        este proveedor.</small>
+                </div>
+
+                <!-- BLoque Comisiones -->
+                <div class="card-subpanel mb-3" style="border: 1px solid #444; padding: 10px; border-radius: 6px;">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="checkComision"
+                            onchange="toggleComisionFields()">
+                        <label class="form-check-label" for="checkComision">Aplicar Comisión Vendedor</label>
+                    </div>
+
+                    <div id="divComisionCampos" class="form-grid-header mt-2" style="display:none; margin-bottom: 0;">
+                        <div class="form-group">
+                            <label>Vendedor</label>
+                            <select id="selVendedor" class="form-select">
+                                <option value="">Seleccione...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Comisión (%)</label>
+                            <input type="number" id="porcentajeComision" class="form-control" step="0.1" value="0">
+                        </div>
+                    </div>
+                </div>
+                <div id="camposCheque" class="cheque-fields card-subpanel" style="display: none;">
+                    <h4>Datos del Cheque</h4>
+                    <div class="form-grid-3">
+                        <div class="form-group"><label>N Cheque</label><input type="text" id="chequeNumero"></div>
+                        <div class="form-group"><label>CUIT Emisor</label><input type="text" id="chequeCuit"></div>
+                        <div class="form-group"><label>Banco</label><input type="text" id="chequeBanco"></div>
+                        <div class="form-group"><label>Fecha Emision</label><input type="date" id="chequeFechaEmision">
+                        </div>
+                        <div class="form-group"><label>Fecha Cobro</label><input type="date" id="chequeFechaCobro">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="items-section">
+                    <div class="items-header-row">
+                        <label style="flex: 3;">Producto</label>
+                        <label style="flex: 1;">Unidad</label>
+                        <label style="flex: 1;">Cant.</label>
+                        <label style="flex: 1;"><span id="labelPrecio">Precio</span></label>
+                        <label style="flex: 1;">Costo</label>
+                        <label style="flex: 1; text-align: right;">Subtotal</label>
+                        <label style="width: 30px;"></label>
+                    </div>
+                    <div id="itemsContainer"></div>
+                    <button type="button" class="btn btn-secondary btn-sm btn-add-item" onclick="agregarItem()">+
+                        Agregar Item</button>
+                </div>
+
+                <!-- ENVÍO MOSTRADOR -->
+                <div id="seccionEnvio" class="card-subpanel mb-3"
+                    style="border: 1px solid #444; padding: 10px; border-radius: 6px;">
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="checkEnvio" onchange="toggleEnvioFields()">
+                        <label class="form-check-label" for="checkEnvio">Envío</label>
+                    </div>
+                    <div id="divEnvioCampos" class="form-grid-header mt-2" style="display:none; margin-bottom: 0;">
+                        <div class="form-group">
+                            <label>Monto Envío (cobrado)</label>
+                            <input type="number" id="envioCobrado" class="form-control" step="0.01" value="0"
+                                onchange="calcTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label>Costo Envío (flete)</label>
+                            <input type="number" id="envioCosto" class="form-control" step="0.01" value="0"
+                                onchange="calcTotal()">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RESUMEN FINANCIERO -->
+                <div class="resumen-financiero" id="resumenPanel">
+                    <div class="resumen-row">
+                        <span class="resumen-label">Monto Total de Compra:</span>
+                        <span class="resumen-value" id="sumSubtotales">$0.00</span>
+                    </div>
+                    <div class="resumen-row" id="rowImpuestos" style="display:none;">
+                        <span class="resumen-label">Impuestos (IVA 21%):</span>
+                        <span class="resumen-value" id="valImpuestos">$0.00</span>
+                    </div>
+                    <div class="resumen-row">
+                        <span class="resumen-label">Costo Neto Total:</span>
+                        <span class="resumen-value" id="valCostoTotal">$0.00</span>
+                    </div>
+                    <div class="resumen-row">
+                        <span class="resumen-label">Ganancia Total:</span>
+                        <span class="resumen-value ganancia-positiva" id="valGananciaTotal">$0.00</span>
+                    </div>
+                    <div class="resumen-total">
+                        <div class="resumen-row">
+                            <span class="resumen-label">Margen de Ganancia:</span>
+                            <span class="resumen-value" id="valMargen">0%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-actions" style="margin-top: 20px;">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Venta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        let currentPage = 1; const itemsPerPage = 40; let ventasFiltradas = []; let ventasCargadasCache = []; let productosCache = []; let editingVentaId = null;
+
+        // TABLA DE EQUIVALENCIAS DE UNIDADES
+        const equivalencias = {
+            'un': { base: 'un', factor: 1 },
+            'unidad': { base: 'un', factor: 1 },
+            'unidades': { base: 'un', factor: 1 },
+            'mts': { base: 'mts', factor: 1 },
+            'metros': { base: 'mts', factor: 1 },
+            'tira6': { base: 'mts', factor: 6 },
+            'tira12': { base: 'mts', factor: 12 },
+            'm2': { base: 'm2', factor: 1 },
+            'kg': { base: 'kg', factor: 1 },
+            'kilogramos': { base: 'kg', factor: 1 },
+            'bolsa25': { base: 'kg', factor: 25 },
+            'bolsa50': { base: 'kg', factor: 50 }
+        };
+
+        function convertirUnidad(cantidad, unidadVenta, unidadCosto) {
+            if (unidadVenta === unidadCosto) return cantidad;
+            const equivVenta = equivalencias[unidadVenta];
+            const equivCosto = equivalencias[unidadCosto];
+            if (!equivVenta || !equivCosto) return cantidad;
+            if (equivVenta.base === equivCosto.base) {
+                return cantidad * equivVenta.factor / equivCosto.factor;
+            }
+            return cantidad;
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => { await cargarProductosSelect(); await cargarClientesSelect(); await cargarVentas(); });
+        function formatMoney(a) { return new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(a || 0); }
+        function formatDate(d) { if (!d) return '-'; return new Date(d).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+        function formatTipoVenta(t) { const m = { 'mercadolibre': '🛒 ML', 'mostrador_iva': '🧾 Factura', 'mostrador_sin_iva': '💵 S/Fact', 'ML': '🛒 ML' }; return m[t] || t; }
+
+        async function cargarVentas() { try { let vL = [], vM = []; try { vL = await fetch('/api/ventas?limit=5000').then(r => r.json()); } catch (e) { } try { const m = await fetch('/api/ml/sales').then(r => r.json()); vM = m.map(ml => ({ id: ml.id, is_ml: true, fecha: ml.fecha_venta, tipo_venta: 'mercadolibre', metodo_pago: 'mercadopago', cliente_str: ml.buyer_nickname, total: ml.precio_venta || 0, ganancia_neta: ml.ganancia_neta || 0, neto: (ml.precio_venta || 0) / 1.21, iva: (ml.precio_venta || 0) - ((ml.precio_venta || 0) / 1.21), estado_pago: 'pagado', entregado: ml.shipping_type === 'fulfillment' ? 'entregado' : 'pendiente' })); } catch (e) { } ventasCargadasCache = [...vL, ...vM].sort((a, b) => new Date(b.fecha) - new Date(a.fecha)); resetAndFilter(); } catch (e) { console.error(e); } }
+        function resetAndFilter() { currentPage = 1; filterAplicar(); }
+        function filterAplicar() {
+            const tipo = document.getElementById('filtroTipo').value;
+            const d = document.getElementById('filtroDesde').value;
+            const h = document.getElementById('filtroHasta').value;
+
+            console.log("Filtrando:", { tipo, d, h, total: ventasCargadasCache.length });
+
+            ventasFiltradas = ventasCargadasCache.filter(v => {
+                const f = v.fecha.split('T')[0];
+                if (d && f < d) return false;
+                if (h && f > h) return false;
+
+                if (tipo) {
+                    // Normalize comparison
+                    const vTipo = (v.tipo_venta || '').toLowerCase();
+                    const fTipo = tipo.toLowerCase();
+
+                    if (fTipo === 'mercadolibre') {
+                        if (vTipo !== 'mercadolibre' && vTipo !== 'ml') return false;
+                    } else {
+                        if (vTipo !== fTipo) return false;
+                    }
+                }
+                return true;
+            });
+            console.log("Filtrados:", ventasFiltradas.length);
+            actualizarKPIs();
+            renderTabla();
+        }
+        function actualizarKPIs() { const sums = ventasFiltradas.reduce((a, v) => ({ bruto: a.bruto + (v.total || 0), neto: a.neto + (v.neto || (v.total / 1.21)), iva: a.iva + (v.iva || (v.total - v.total / 1.21)), ganancia: a.ganancia + (v.ganancia_neta || 0) }), { bruto: 0, neto: 0, iva: 0, ganancia: 0 }); document.getElementById('kpiBruto').textContent = formatMoney(sums.bruto); document.getElementById('kpiNeto').textContent = formatMoney(sums.neto); document.getElementById('kpiIVA').textContent = formatMoney(sums.iva); document.getElementById('kpiGanancia').textContent = formatMoney(sums.ganancia); }
+        function renderTabla() {
+            const s = (currentPage - 1) * itemsPerPage;
+            const fd = ventasFiltradas.slice(s, s + itemsPerPage);
+            const tb = document.getElementById('tablaVentas');
+            if (fd.length === 0) {
+                tb.innerHTML = '<tr><td colspan="9" class="empty-state">No hay datos</td></tr>';
+            } else {
+                tb.innerHTML = fd.map(v => {
+                    // Logic to display Client Name
+                    let clienteDisplay = 'Consumidor Final';
+                    if (v.cliente_str) {
+                        clienteDisplay = v.cliente_str; // ML
+                    } else if (v.cliente_id) {
+                        // Look up name from loaded select
+                        const sel = document.getElementById('clienteVenta');
+                        if (sel) {
+                            const opt = Array.from(sel.options).find(o => o.value == v.cliente_id);
+                            if (opt) clienteDisplay = opt.textContent;
+                            else clienteDisplay = 'Cliente #' + v.cliente_id;
+                        } else {
+                            clienteDisplay = 'Cliente #' + v.cliente_id;
+                        }
+                    }
+
+                    if (v.cliente_snapshot && !v.cliente_id) {
+                        clienteDisplay = v.cliente_snapshot;
+                    }
+
+                    return `<tr><td>#${String(v.id).substring(0, 8)}</td><td>${formatDate(v.fecha)}</td><td>${formatTipoVenta(v.tipo_venta)}</td><td>${clienteDisplay}</td><td>${v.metodo_pago || '-'}</td><td>${formatMoney(v.total)}</td><td class="${v.ganancia_neta >= 0 ? 'positive' : 'negative'}">${formatMoney(v.ganancia_neta)}</td><td>${v.estado_pago || '-'}</td><td><button class="btn-icon" onclick="verDetalleVenta(${v.id},${v.is_ml})">🖨️</button> ${!v.is_ml ? `<button class="btn-icon" onclick="editarVenta(${v.id})">✏️</button><button class="btn-icon" onclick="eliminarVenta(${v.id})" style="color:var(--danger)">🗑️</button>` : ''}</td></tr>`;
+                }).join('');
+            }
+            renderPagination();
+        }
+        function renderPagination() { const c = document.getElementById('paginationControls'); const t = Math.ceil(ventasFiltradas.length / itemsPerPage); if (t <= 1) { c.innerHTML = ''; return; } let h = `<button class="pagination-btn" onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>&lt;</button>`; let s = Math.max(1, currentPage - 4); let e = Math.min(t, s + 9); if (e - s < 9) s = Math.max(1, e - 9); for (let i = s; i <= e; i++)h += `<button class="pagination-btn ${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`; h += `<button class="pagination-btn" onclick="goPage(${currentPage + 1})" ${currentPage === t ? 'disabled' : ''}>&gt;</button> <span class="pagination-info">${currentPage}/${t}</span>`; c.innerHTML = h; }
+        function goPage(p) { currentPage = p; renderTabla(); }
+        function setQuickFilter(d) { const n = new Date(); const p = new Date(); if (d > 0) p.setDate(p.getDate() - d); else if (d < 0) p.setDate(p.getDate() - 30); document.getElementById('filtroHasta').value = n.toISOString().split('T')[0]; document.getElementById('filtroDesde').value = p.toISOString().split('T')[0]; resetAndFilter(); }
+        async function cargarProductosSelect() { try { const r = await fetch('/api/productos?limit=2000'); if (r.ok) productosCache = await r.json(); } catch (e) { } }
+        async function cargarClientesSelect() { try { const r = await fetch('/api/clientes'); const cs = await r.json(); const s = document.getElementById('clienteVenta'); s.innerHTML = '<option value="">Consumidor Final</option>'; cs.forEach(c => { const o = document.createElement('option'); o.value = c.id; o.textContent = `${c.nombre} ${c.apellido || ''}`; s.appendChild(o); }); } catch (e) { } }
+        let proveedoresCargadosCache = false;
+        async function cargarProveedoresSelect() {
+            if (proveedoresCargadosCache) return;
+            try {
+                const res = await fetch('/api/proveedores/?activo=true');
+                if (res.ok) {
+                    const provs = await res.json();
+                    const sel = document.getElementById('selProveedorDestino');
+                    sel.innerHTML = '<option value="">Seleccione Proveedor...</option>';
+                    // Solo proveedores con CC
+                    provs.filter(p => p.tiene_cc).forEach(p => {
+                        const opt = document.createElement('option');
+                        opt.value = p.id;
+                        opt.textContent = `${p.razon_social} (Saldo: ${formatMoney(p.saldo_cc)})`;
+                        sel.appendChild(opt);
+                    });
+                    proveedoresCargadosCache = true;
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        function verificarDestinoProveedor() {
+            const dest = document.getElementById('destinoCaja').value;
+            const divProv = document.getElementById('campoProveedor');
+            if (dest === 'proveedor') {
+                divProv.style.display = 'block';
+                cargarProveedoresSelect();
+            } else {
+                divProv.style.display = 'none';
+            }
+        }
+
+        function actualizarMetodoPagoUI() {
+            const m = document.getElementById('metodoPago').value;
+            document.getElementById('campoDestinoCaja').style.display = (m === 'transferencia' || m === 'tarjeta_debito') ? 'block' : 'none';
+            document.getElementById('camposCheque').style.display = (m === 'cheque') ? 'block' : 'none';
+
+            // Si ocultamos destino caja, tambien ocultamos proveedor
+            if (document.getElementById('campoDestinoCaja').style.display === 'none') {
+                document.getElementById('campoProveedor').style.display = 'none';
+                // Reset select to default just in case
+                if (document.getElementById('destinoCaja').value === 'proveedor') {
+                    document.getElementById('destinoCaja').value = 'santander';
+                }
+            } else {
+                verificarDestinoProveedor();
+            }
+        }
+        function toggleClienteSnapshot() {
+            const val = document.getElementById('clienteVenta').value;
+            const input = document.getElementById('clienteSnapshot');
+            if (!val) { // Consumidor Final
+                input.style.display = 'block';
+            } else {
+                input.style.display = 'none';
+                input.value = ''; // Clear if selecting real client
+            }
+        }
+
+        function abrirModalVenta(t) {
+            editingVentaId = null;
+            document.getElementById('tituloModalVenta').textContent = 'Nueva Venta';
+            document.getElementById('modalVenta').classList.add('active');
+            document.getElementById('formVenta').reset();
+            document.getElementById('itemsContainer').innerHTML = '';
+            document.getElementById('tipoVenta').value = t || 'mostrador_iva';
+
+            // Default: Consumidor Final shows snapshot input
+            toggleClienteSnapshot();
+
+            // Reset envío
+            document.getElementById('checkEnvio').checked = false;
+            document.getElementById('divEnvioCampos').style.display = 'none';
+            document.getElementById('envioCobrado').value = 0;
+            document.getElementById('envioCosto').value = 0;
+            // Mostrar sección envío solo para mostrador
+            const esMostrador = (t || 'mostrador_iva').startsWith('mostrador');
+            document.getElementById('seccionEnvio').style.display = esMostrador ? 'block' : 'none';
+
+            agregarItem();
+            actualizarFormulario();
+            actualizarMetodoPagoUI();
+        }
+        function cerrarModal() { document.getElementById('modalVenta').classList.remove('active'); }
+
+        function actualizarFormulario() {
+            const tipo = document.getElementById('tipoVenta').value;
+            const g = document.getElementById('grupoFactura');
+            const fact = document.getElementById('tipoFactura');
+            const lbl = document.getElementById('labelPrecio');
+
+            if (tipo === 'mostrador_sin_iva') {
+                g.style.display = 'none';
+                fact.value = '';
+                lbl.textContent = 'Precio (Final)';
+            } else if (tipo === 'mostrador_iva') {
+                g.style.display = 'block';
+                if (!fact.value) fact.value = 'B';
+                if (fact.value === 'A') {
+                    lbl.textContent = 'Precio (Neto)';
+                } else {
+                    lbl.textContent = 'Precio (con IVA)';
+                }
+            } else {
+                g.style.display = 'block';
+                lbl.textContent = 'Precio';
+            }
+            // Envío: ocultar para ML
+            const esMostr = tipo.startsWith('mostrador');
+            document.getElementById('seccionEnvio').style.display = esMostr ? 'block' : 'none';
+            calcTotal();
+        }
+
+        function agregarItem() {
+            const c = document.getElementById('itemsContainer');
+            const d = document.createElement('div');
+            d.className = 'item-row';
+            const uid = 'list-' + Math.random().toString(36).substr(2, 9);
+            let opts = '';
+            productosCache.slice(0, 500).forEach(p => {
+                opts += `<option value="${p.nombre}" data-codigo="${p.codigo}" data-precio="${p.precio_venta}" data-costo="${p.costo_neto || 0}" data-unidad="${p.unidad_preferente || 'un'}" data-unidad-alt="${p.unidad_alternativa || ''}" data-factor="${p.factor_conversion || 1}">`;
+            });
+            d.innerHTML = `
+                <div style="flex:3">
+                    <input type="text" list="${uid}" class="prod-input" placeholder="Buscar producto..." onchange="selProd(this)">
+                    <datalist id="${uid}">${opts}</datalist>
+                    <input type="hidden" class="prod-id">
+                    <input type="hidden" class="prod-unidad-costo" value="un">
+                    <input type="hidden" class="prod-factor" value="1">
+                    <input type="hidden" class="prod-unidad-alt" value="">
+                </div>
+                <div style="flex:1">
+                    <select class="prod-unidad" onchange="actualizarCostoPorUnidad(this.closest('.item-row')); calcTotal();">
+                        <option value="un">Un</option>
+                        <option value="mts">Mts</option>
+                        <option value="tira6">Tira 6m</option>
+                        <option value="tira12">Tira 12m</option>
+                        <option value="m2">m²</option>
+                        <option value="kg">Kg</option>
+                        <option value="bolsa25">Bolsa 25kg</option>
+                        <option value="bolsa50">Bolsa 50kg</option>
+                    </select>
+                </div>
+                <div style="flex:1">
+                    <input type="number" class="prod-cant" value="1" min="0.1" step="0.1" onchange="calcTotal()">
+                </div>
+                <div style="flex:1">
+                    <input type="number" class="prod-precio" value="0" step="0.01" onchange="calcTotal()">
+                </div>
+                <div style="flex:1">
+                    <input type="number" class="prod-costo" value="0" step="0.01" readonly placeholder="Auto" style="font-size:0.85rem; background:rgba(0,0,0,0.3); cursor:not-allowed; border:1px dashed var(--border);" title="Costo automático desde inventario">
+                </div>
+                <div style="flex:1;text-align:right" class="prod-subtotal">$0.00</div>
+                <div style="width:30px">
+                    <button type="button" class="btn-remove-simple" onclick="rpm(this)">×</button>
+                </div>
+            `;
+            c.appendChild(d);
+        }
+        async function selProd(inp) {
+            const val = inp.value;
+            const list = document.getElementById(inp.getAttribute('list'));
+            let prec = 0;
+            let cost = 0;
+            let codigo = null;
+            let uni = 'un';
+            let uniAlt = '';
+            let factor = 1;
+
+            for (let o of list.options) {
+                if (o.value === val) {
+                    prec = parseFloat(o.getAttribute('data-precio'));
+                    cost = o.getAttribute('data-costo');
+                    codigo = o.getAttribute('data-codigo');
+                    uni = o.getAttribute('data-unidad');
+                    uniAlt = o.getAttribute('data-unidad-alt') || '';
+                    factor = parseFloat(o.getAttribute('data-factor')) || 1;
+                    break;
+                }
+            }
+
+            let uniHistorica = null;
+
+            // Consultar último precio si hay cliente seleccionado
+            const clienteValRaw = document.getElementById('clienteVenta').value;
+            // Asegurar que sea número entero válido
+            const clienteVal = clienteValRaw ? parseInt(clienteValRaw.trim()) : null;
+
+            console.log(`[DEBUG] Cliente Valor Raw: "${clienteValRaw}", Parseado: ${clienteVal}, Codigo: "${codigo}"`);
+
+            if (codigo && clienteVal && !isNaN(clienteVal)) {
+                try {
+                    console.log(`[DEBUG] Consultando URL: /api/ventas/ultimo-precio?cliente_id=${clienteVal}&producto_codigo=${encodeURIComponent(codigo)}`);
+                    const res = await fetch(`/api/ventas/ultimo-precio?cliente_id=${clienteVal}&producto_codigo=${encodeURIComponent(codigo)}`);
+                    if (res.ok) {
+                        const data = await res.json();
+                        console.log('[DEBUG] Respuesta ultimo precio:', data);
+                        if (data.precio !== null) {
+                            prec = data.precio;
+                            uniHistorica = data.unidad;
+                            // Feedback visual opcional
+                            inp.title = `Último precio pagado: $${prec} (${data.unidad})`;
+                        } else {
+                            console.log('[DEBUG] No existe precio histórico (null)');
+                        }
+                    } else {
+                        console.error('[DEBUG] Error en fetch:', res.status);
+                    }
+                } catch (e) {
+                    console.error("Error consultando precio histórico", e);
+                }
+            } else {
+                console.log('[DEBUG] No se consulta precio: Falta cliente o codigo');
+            }
+
+            const row = inp.closest('.item-row');
+            row.querySelector('.prod-precio').value = prec;
+            row.querySelector('.prod-id').value = codigo;
+            row.querySelector('.prod-unidad-costo').value = uni;
+            row.querySelector('.prod-factor').value = factor;
+            row.querySelector('.prod-unidad-alt').value = uniAlt;
+
+            // Guardar el costo BASE en un atributo data
+            row.querySelector('.prod-costo').setAttribute('data-costo-base', cost);
+            row.querySelector('.prod-costo').setAttribute('data-unidad-base', uni);
+            row.querySelector('.prod-costo').setAttribute('data-factor', factor);
+
+            const u = row.querySelector('.prod-unidad');
+            // Prioridad: Histórica > Alternativa > Preferente
+            if (uniHistorica && Array.from(u.options).some(o => o.value === uniHistorica)) {
+                u.value = uniHistorica;
+            } else if (uniAlt && Array.from(u.options).some(o => o.value === uniAlt)) {
+                u.value = uniAlt;
+            } else if (uni && Array.from(u.options).some(o => o.value === uni)) {
+                u.value = uni;
+            }
+
+            // Actualizar costo según unidad de venta
+            actualizarCostoPorUnidad(row);
+            calcTotal();
+        }
+
+        function actualizarCostoPorUnidad(row) {
+            const costoBase = parseFloat(row.querySelector('.prod-costo').getAttribute('data-costo-base')) || 0;
+            const unidadBase = row.querySelector('.prod-costo').getAttribute('data-unidad-base') || 'un';
+            const factorProducto = parseFloat(row.querySelector('.prod-costo').getAttribute('data-factor')) || 1;
+            const unidadAlt = row.querySelector('.prod-unidad-alt').value || '';
+            const unidadVenta = row.querySelector('.prod-unidad').value;
+
+            let costoPorUnidadVenta = costoBase;
+
+            // Normalizar nombres de unidades para comparación consistente
+            const normalizarUnidad = (u) => {
+                const u_lower = u.toLowerCase().trim();
+                // Mapear variantes comunes
+                const mapeo = {
+                    'un': 'unidad', 'unidad': 'unidad', 'unidades': 'unidad',
+                    'mts': 'metro', 'metros': 'metro', 'metro': 'metro', 'm': 'metro',
+                    'kg': 'kg', 'kilogramo': 'kg', 'kilogramos': 'kg', 'kilo': 'kg',
+                    'lt': 'litro', 'litros': 'litro', 'litro': 'litro'
+                };
+                return mapeo[u_lower] || u_lower;
+            };
+
+            const uniVentaNorm = normalizarUnidad(unidadVenta);
+            const uniBaseNorm = normalizarUnidad(unidadBase);
+            const uniAltNorm = unidadAlt ? normalizarUnidad(unidadAlt) : '';
+
+            // LÓGICA CORREGIDA:
+            // Si vendo en la unidad ALTERNATIVA -> aplico factor
+            // Si vendo en la unidad BASE (preferente) -> NO aplico factor
+
+            if (uniAltNorm && factorProducto) {
+                if (uniVentaNorm === uniAltNorm) {
+                    // Venta en unidad alternativa: aplicar factor
+                    // Ej: Malla cuesta $65,158 por unidad, factor=0.04, vendo en metros
+                    // Costo por metro = 65,158 × 0.04 = 2,606.33
+                    costoPorUnidadVenta = costoBase * factorProducto;
+                } else if (uniVentaNorm === uniBaseNorm) {
+                    // Venta en unidad base: sin conversión
+                    costoPorUnidadVenta = costoBase;
+                } else {
+                    // Fallback: intentar tabla de equivalencias si existe
+                    const cantEquiv = convertirUnidad(1, unidadVenta, unidadBase);
+                    costoPorUnidadVenta = costoBase * cantEquiv;
+                }
+            } else {
+                // Sin unidad alternativa: usar costo base directamente
+                costoPorUnidadVenta = costoBase;
+            }
+
+            row.querySelector('.prod-costo').value = costoPorUnidadVenta.toFixed(2);
+        }
+
+        function rpm(btn) {
+            btn.closest('.item-row').remove();
+            calcTotal();
+        }
+
+        function toggleEnvioFields() {
+            const check = document.getElementById('checkEnvio');
+            document.getElementById('divEnvioCampos').style.display = check.checked ? 'grid' : 'none';
+            if (!check.checked) {
+                document.getElementById('envioCobrado').value = 0;
+                document.getElementById('envioCosto').value = 0;
+            }
+            calcTotal();
+        }
+
+        function calcTotal() {
+            const tipo = document.getElementById('tipoVenta').value;
+            const fact = document.getElementById('tipoFactura').value;
+
+            let sumaSubtotales = 0;
+            let sumaCostos = 0;
+
+            document.querySelectorAll('.item-row').forEach(r => {
+                const q = parseFloat(r.querySelector('.prod-cant').value) || 0;
+                const p = parseFloat(r.querySelector('.prod-precio').value) || 0;
+                const costoUnit = parseFloat(r.querySelector('.prod-costo').value) || 0;
+                const unidadVenta = r.querySelector('.prod-unidad').value;
+                const unidadCosto = r.querySelector('.prod-unidad-costo').value || 'un';
+
+                const sub = q * p;
+                r.querySelector('.prod-subtotal').textContent = formatMoney(sub);
+                sumaSubtotales += sub;
+
+                const costoReal = costoUnit * q;
+                sumaCostos += costoReal;
+            });
+
+            // Sumar envío al total y al costo
+            const envioCobrado = parseFloat(document.getElementById('envioCobrado').value) || 0;
+            const envioCosto = parseFloat(document.getElementById('envioCosto').value) || 0;
+            sumaSubtotales += envioCobrado;
+            sumaCostos += envioCosto;
+
+            let montoNeto = 0;
+            let montoIVA = 0;
+
+            if (tipo === 'mostrador_sin_iva') {
+                montoNeto = sumaSubtotales / 1.105;
+                montoIVA = 0;
+                document.getElementById('rowImpuestos').style.display = 'none';
+            } else if (tipo === 'mostrador_iva' && fact === 'A') {
+                montoNeto = sumaSubtotales;
+                montoIVA = montoNeto * 0.21;
+                document.getElementById('rowImpuestos').style.display = 'flex';
+            } else if (tipo === 'mostrador_iva' && fact === 'B') {
+                montoNeto = sumaSubtotales / 1.21;
+                montoIVA = sumaSubtotales - montoNeto;
+                document.getElementById('rowImpuestos').style.display = 'flex';
+            } else {
+                montoNeto = sumaSubtotales / 1.21;
+                montoIVA = sumaSubtotales - montoNeto;
+            }
+
+            const ganancia = montoNeto - sumaCostos;
+            let margen = 0;
+            if (sumaCostos > 0) {
+                margen = (ganancia / sumaCostos) * 100;
+            } else if (montoNeto > 0) {
+                margen = 100;
+            }
+
+            document.getElementById('sumSubtotales').textContent = formatMoney(sumaSubtotales);
+            document.getElementById('valImpuestos').textContent = formatMoney(montoIVA);
+            document.getElementById('valCostoTotal').textContent = formatMoney(sumaCostos);
+            document.getElementById('valGananciaTotal').textContent = formatMoney(ganancia);
+            document.getElementById('valMargen').textContent = margen.toFixed(1) + '%';
+
+            const ganElem = document.getElementById('valGananciaTotal');
+            if (ganancia >= 0) {
+                ganElem.classList.remove('ganancia-negativa');
+                ganElem.classList.add('ganancia-positiva');
+            } else {
+                ganElem.classList.remove('ganancia-positiva');
+                ganElem.classList.add('ganancia-negativa');
+            }
+        }
+
+        let vendedoresCargados = false;
+        async function toggleComisionFields() {
+            const check = document.getElementById('checkComision');
+            const div = document.getElementById('divComisionCampos');
+            div.style.display = check.checked ? 'grid' : 'none';
+
+            if (check.checked && !vendedoresCargados) {
+                try {
+                    const res = await fetch('/api/vendedores/');
+                    if (res.ok) {
+                        const vends = await res.json();
+                        const sel = document.getElementById('selVendedor');
+                        sel.innerHTML = '<option value="">Seleccione...</option>';
+                        vends.forEach(v => {
+                            const opt = document.createElement('option');
+                            opt.value = v.id;
+                            opt.textContent = v.nombre;
+                            sel.appendChild(opt);
+                        });
+                        vendedoresCargados = true;
+                    }
+                } catch (e) { console.error("Error cargando vendedores", e); }
+            }
+        }
+
+        async function guardarVentaCompleta(e) {
+            e.preventDefault();
+            const items = [];
+            let montoTotal = 0;
+
+            document.querySelectorAll('.item-row').forEach(r => {
+                const prodCodigo = r.querySelector('.prod-id').value;
+                const cant = parseFloat(r.querySelector('.prod-cant').value);
+                const precio = parseFloat(r.querySelector('.prod-precio').value);
+                const unidad = r.querySelector('.prod-unidad').value;
+                const factor = parseFloat(r.querySelector('.prod-factor').value || 1);
+
+                if (prodCodigo && cant > 0) {
+                    items.push({
+                        producto_codigo: prodCodigo,
+                        cantidad: cant,
+                        precio_unitario: precio,
+                        unidad: unidad,
+                        factor: factor
+                    });
+                    montoTotal += (cant * precio);
+                }
+            });
+
+            if (items.length === 0) {
+                alert('Debe agregar al menos un producto');
+                return;
+            }
+
+            // Datos de Comision
+            let vendedorId = null;
+            let comisionPorc = 0;
+            if (document.getElementById('checkComision').checked) {
+                const vVal = document.getElementById('selVendedor').value;
+                if (vVal) vendedorId = parseInt(vVal);
+                comisionPorc = parseFloat(document.getElementById('porcentajeComision').value || 0);
+            }
+
+            // Envío
+            const envioCobrado = parseFloat(document.getElementById('envioCobrado').value) || 0;
+            const envioCosto = parseFloat(document.getElementById('envioCosto').value) || 0;
+
+            const data = {
+                tipo_venta: document.getElementById('tipoVenta').value,
+                tipo_factura: document.getElementById('tipoFactura').value || null,
+                cliente_id: document.getElementById('clienteVenta').value ? parseInt(document.getElementById('clienteVenta').value) : null,
+                metodo_pago: document.getElementById('metodoPago').value,
+                destino_caja: document.getElementById('destinoCaja').value || null,
+                monto_ingresado: montoTotal,
+                items: items,
+                entregado: document.getElementById('estadoEntrega').value,
+                // Cheques
+                cheque_numero: document.getElementById('chequeNumero').value || null,
+                cheque_cuit_emisor: document.getElementById('chequeCuit').value || null,
+                cheque_banco: document.getElementById('chequeBanco').value || null,
+                cheque_fecha_emision: document.getElementById('chequeFechaEmision').value || null,
+                cheque_fecha_cobro: document.getElementById('chequeFechaCobro').value || null,
+
+                // Comisiones
+                vendedor_id: vendedorId,
+                comision_porcentaje: comisionPorc,
+
+                // Consumidor Final Snapshot
+                cliente_snapshot: (document.getElementById('clienteVenta').value === '') ? document.getElementById('clienteSnapshot').value : null,
+
+                // Proveedor pago directo
+                proveedor_id: (document.getElementById('destinoCaja').value === 'proveedor') ? (parseInt(document.getElementById('selProveedorDestino').value) || null) : null,
+
+                // Envío mostrador
+                envio_cobrado: envioCobrado,
+                envio_costo: envioCosto
+            };
+
+            console.log('Enviando venta:', data);
+
+            try {
+                let url = '/api/ventas';
+                let method = 'POST';
+                if (editingVentaId) {
+                    url = `/api/ventas/${editingVentaId}`;
+                    method = 'PUT';
+                }
+
+                const res = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (res.ok) {
+                    alert(editingVentaId ? 'Venta actualizada exitosamente' : 'Venta creada exitosamente');
+                    cerrarModal();
+                    await cargarVentas(); // Esperar recarga
+                } else {
+                    const err = await res.json();
+                    console.error('Error del servidor:', err);
+                    alert('Error: ' + (err.detail || JSON.stringify(err)));
+                }
+            } catch (e) {
+                console.error('Error de conexión:', e);
+                alert('Error de conexión: ' + e.message);
+            }
+        }
+
+        async function editarVenta(id) {
+            try {
+                // Find local data first to show quickly or fetch detailed?
+                // Fetching detailed is safer to get items.
+                const res = await fetch(`/api/ventas/${id}`);
+                if (!res.ok) {
+                    alert('Error obteniendo datos de venta');
+                    return;
+                }
+                const v = await res.json();
+
+                // Open and set ID
+                abrirModalVenta(v.tipo_venta);
+                editingVentaId = id;
+                document.getElementById('tituloModalVenta').textContent = `Editar Venta #${id}`;
+
+                // Populate fields
+                if (v.tipo_factura) document.getElementById('tipoFactura').value = v.tipo_factura;
+
+                if (v.cliente_id) {
+                    document.getElementById('clienteVenta').value = v.cliente_id;
+                } else {
+                    document.getElementById('clienteVenta').value = "";
+                }
+
+                if (v.cliente_snapshot) {
+                    document.getElementById('clienteSnapshot').value = v.cliente_snapshot;
+                }
+                toggleClienteSnapshot();
+                document.getElementById('metodoPago').value = v.metodo_pago.toLowerCase().replace(' ', '_'); // Normalize if needed
+                // Fallback for payment method if not matching exact values options
+                const options = Array.from(document.getElementById('metodoPago').options).map(o => o.value);
+                if (!options.includes(v.metodo_pago)) {
+                    // Try to find approximate (e.g. backend 'Cuenta Corriente', frontend 'cuenta_corriente')
+                    // The backend enum values usually match frontend values, but check spaces
+                    // 'MetodoPago' enum values in backend are: efectivo, transferencia, cheque, cuenta_corriente, mercadolibre, tarjeta_debito, tarjeta_credito
+                    // Frontend values: efectivo, transferencia, cheque, cuenta_corriente, mercadolibre
+                    let backendVal = v.metodo_pago;
+                    if (backendVal === 'cuenta corriente') backendVal = 'cuenta_corriente';
+                    // Check again
+                    if (options.includes(backendVal)) document.getElementById('metodoPago').value = backendVal;
+                }
+
+                document.getElementById('estadoEntrega').value = v.entregado;
+
+                actualizarMetodoPagoUI();
+                if (v.destino_caja) document.getElementById('destinoCaja').value = v.destino_caja;
+
+                // Cheque
+                if (v.cheque_id && v.cheque) {
+                    // Assuming v.cheque is populated object
+                    document.getElementById('chequeNumero').value = v.cheque.numero || '';
+                    document.getElementById('chequeCuit').value = v.cheque.cuit_emisor || '';
+                    document.getElementById('chequeBanco').value = v.cheque.banco || '';
+                    document.getElementById('chequeFechaEmision').value = v.cheque.fecha_emision || '';
+                    document.getElementById('chequeFechaCobro').value = v.cheque.fecha_cobro || '';
+                }
+
+                // Commissions
+                if (v.vendedor_id) {
+                    document.getElementById('checkComision').checked = true;
+                    await toggleComisionFields();
+                    document.getElementById('selVendedor').value = v.vendedor_id;
+                    document.getElementById('porcentajeComision').value = v.comision_porcentaje;
+                }
+
+                // Populate Items
+                const container = document.getElementById('itemsContainer');
+                container.innerHTML = '';
+
+                v.items.forEach(item => {
+                    agregarItem();
+                    const row = container.lastElementChild;
+                    const p = productosCache.find(x => x.codigo === item.producto_codigo);
+
+                    row.querySelector('.prod-input').value = p ? p.nombre : item.producto_codigo;
+                    row.querySelector('.prod-id').value = item.producto_codigo;
+                    row.querySelector('.prod-unidad').value = item.unidad;
+                    row.querySelector('.prod-cant').value = item.cantidad;
+                    row.querySelector('.prod-precio').value = item.precio_unitario;
+                    row.querySelector('.prod-costo').value = item.costo_unitario;
+
+                    row.querySelector('.prod-factor').value = item.factor || 1;
+                    row.querySelector('.prod-unidad-alt').value = (p && p.unidad_alternativa) ? p.unidad_alternativa : '';
+
+                    if (p) {
+                        row.querySelector('.prod-costo').setAttribute('data-costo-base', p.costo_neto);
+                        row.querySelector('.prod-costo').setAttribute('data-unidad-base', p.unidad_preferente || 'un');
+                        row.querySelector('.prod-costo').setAttribute('data-factor', p.factor_conversion || 1);
+                    }
+                });
+
+                // Envío
+                if (v.envio_cobrado > 0 || v.envio_costo > 0) {
+                    document.getElementById('checkEnvio').checked = true;
+                    document.getElementById('divEnvioCampos').style.display = 'grid';
+                    document.getElementById('envioCobrado').value = v.envio_cobrado || 0;
+                    document.getElementById('envioCosto').value = v.envio_costo || 0;
+                }
+                // Mostrar sección envío solo para mostrador
+                const esMostr = (v.tipo_venta || '').startsWith('mostrador');
+                document.getElementById('seccionEnvio').style.display = esMostr ? 'block' : 'none';
+
+                actualizarFormulario();
+                calcTotal(); // Update UI totals
+
+            } catch (e) {
+                console.error(e);
+                alert('No se pudo cargar la venta para edición: ' + e.message);
+            }
+        }
+
+        async function eliminarVenta(id) {
+            if (!confirm('¿Está seguro que desea eliminar esta venta? Esta acción no se puede deshacer.')) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/ventas/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (res.ok) {
+                    alert('Venta eliminada exitosamente');
+                    cargarVentas();
+                } else {
+                    const err = await res.json();
+                    alert('Error al eliminar: ' + (err.detail || 'Desconocido'));
+                }
+            } catch (e) {
+                alert('Error de conexión: ' + e.message);
+            }
+        }
+
+        function verDetalleVenta(id, isMl) {
+            const v = ventasCargadasCache.find(x => x.id == id && x.is_ml == isMl);
+            if (!v) return;
+
+            // Determine Client Name
+            let clienteNombre = 'Consumidor Final';
+            if (v.cliente_str) clienteNombre = v.cliente_str;
+            else if (v.cliente_snapshot) clienteNombre = v.cliente_snapshot;
+            else if (v.cliente_id) {
+                const sel = document.getElementById('clienteVenta');
+                if (sel) {
+                    const opt = Array.from(sel.options).find(o => o.value == v.cliente_id);
+                    if (opt) clienteNombre = opt.textContent;
+                    else clienteNombre = `Cliente #${v.cliente_id}`;
+                }
+            }
+
+            let html = `
+                <div class="print-header">
+                    <h2>Ferronik</h2>
+                    <p><strong>Detalle de Venta #${id}</strong></p>
+                    <p>Fecha: ${formatDate(v.fecha)}</p>
+                    <p>Cliente: <strong>${clienteNombre}</strong></p>
+                </div>
+                <table class="print-table" style="width:100%; border-collapse:collapse; margin-top:15px;">
+                    <thead>
+                        <tr style="background:#f0f0f0; color:black;">
+                            <th style="padding:8px; border:1px solid #ccc;">Producto</th>
+                            <th style="padding:8px; border:1px solid #ccc;">Cant</th>
+                            <th style="padding:8px; border:1px solid #ccc;">Unidad</th>
+                            <th style="padding:8px; border:1px solid #ccc;">Precio</th>
+                            <th style="padding:8px; border:1px solid #ccc;">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            let sumaItems = 0;
+            if (v.items && v.items.length > 0) {
+                v.items.forEach(item => {
+                    const p = productosCache.find(x => x.codigo === item.producto_codigo);
+                    const nombre = p ? p.nombre : item.producto_codigo;
+                    const subtotal = item.cantidad * item.precio_unitario;
+                    sumaItems += subtotal;
+
+                    html += `
+                        <tr>
+                            <td style="padding:8px; border:1px solid #ccc;">${nombre}</td>
+                            <td style="padding:8px; border:1px solid #ccc;">${item.cantidad}</td>
+                            <td style="padding:8px; border:1px solid #ccc;">${item.unidad || '-'}</td>
+                            <td style="padding:8px; border:1px solid #ccc;">${formatMoney(item.precio_unitario)}</td>
+                            <td style="padding:8px; border:1px solid #ccc;">${formatMoney(subtotal)}</td>
+                        </tr>
+                    `;
+                });
+            } else {
+                html += `<tr><td colspan="5" style="padding:10px; text-align:center;">Sin detalles de productos disponibles</td></tr>`;
+            }
+
+            // Línea de envío si corresponde
+            if (v.envio_cobrado && v.envio_cobrado > 0) {
+                html += `
+                    <tr>
+                        <td style="padding:8px; border:1px solid #ccc;">🚚 Envío</td>
+                        <td style="padding:8px; border:1px solid #ccc;">1</td>
+                        <td style="padding:8px; border:1px solid #ccc;">-</td>
+                        <td style="padding:8px; border:1px solid #ccc;">${formatMoney(v.envio_cobrado)}</td>
+                        <td style="padding:8px; border:1px solid #ccc;">${formatMoney(v.envio_cobrado)}</td>
+                    </tr>
+                `;
+            }
+
+            html += `
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td colspan="4" style="text-align:right; padding:8px; border:1px solid #ccc;"><strong>Total</strong></td>
+                            <td style="padding:8px; border:1px solid #ccc;"><strong>${formatMoney(v.total)}</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            `;
+
+            document.getElementById('detalleImprimible').innerHTML = html;
+            document.getElementById('modalDetalle').classList.add('active');
+        }
+        function cerrarModalDetalle() { document.getElementById('modalDetalle').classList.remove('active'); }
+    </script>
+</body>
+
+</html>

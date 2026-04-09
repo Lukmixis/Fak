@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gastos - CRM Ferronik</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Ferronik</h1>
+            <span class="subtitle">CRM</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/ventas">Ventas</a></li>
+            <li><a href="/compras">Compras</a></li>
+            <li><a href="/proveedores">Proveedores</a></li>
+            <li><a href="/gastos" class="active">Gastos</a></li>
+            <li><a href="/cajas">Cajas</a></li>
+            <li><a href="/productos">Inventario</a></li>
+            <li><a href="/clientes">Clientes</a></li>
+            <li><a href="/comisiones">Comisiones</a></li>
+            <li><a href="/presupuestos">Presupuestos</a></li>
+            <li><a href="/chequera">Chequera</a></li>
+            <li><a href="/reportes">Reportes</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>Gastos</h2>
+            <button class="btn btn-primary" onclick="abrirModalGasto()">+ Nuevo Gasto</button>
+        </header>
+
+        <section class="gastos-section">
+            <div class="card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Categoria</th>
+                            <th>Descripcion</th>
+                            <th>Metodo Pago</th>
+                            <th>Monto</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaGastos">
+                        <tr>
+                            <td colspan="6" class="loading">Cargando gastos...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Nuevo Gasto -->
+    <div id="modalGasto" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">Registrar Gasto</h3>
+                <button class="close-btn" onclick="cerrarModalGasto()">&times;</button>
+            </div>
+            <form id="formGasto" onsubmit="guardarGasto(event)">
+                <div class="form-group">
+                    <label>Fecha</label>
+                    <input type="date" id="gastoFecha" required disabled>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Categoria *</label>
+                        <input type="text" id="gastoCategoria" required
+                            placeholder="Ej: Servicios, Limpieza, Mantenimiento...">
+                    </div>
+                    <div class="form-group">
+                        <label>Monto Total *</label>
+                        <input type="number" id="gastoMonto" step="0.01" min="0.01" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Metodo de Pago *</label>
+                    <select id="gastoMetodo" required onchange="actualizarMetodoGastoUI()">
+                        <option value="efectivo">Efectivo</option>
+                        <option value="transferencia">Transferencia Propia</option>
+                        <option value="transferencia_terceros">Transferencia de Tercero (Cliente)</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="grupoDestinoGasto" style="display: none;">
+                    <label>Origen de Fondos *</label>
+                    <select id="gastoDestino">
+                        <option value="santander">Banco Santander</option>
+                        <option value="mercadopago">Mercado Pago</option>
+                        <option value="caja_efectivo">Caja Efectivo</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="grupoCliente" style="display: none;">
+                    <label>Cliente que realiza la transferencia *</label>
+                    <select id="gastoCliente">
+                        <option value="">Seleccione un cliente...</option>
+                    </select>
+                    <small class="hint">Se descontará este monto de la cuenta corriente del cliente (habrá un movimiento
+                        a favor del cliente).</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Descripcion / Proveedor</label>
+                    <textarea id="gastoDescripcion" rows="2" placeholder="Detalle adicional..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModalGasto()">Cancelar</button>
+                    <button type="submit" id="btnGuardar" class="btn btn-primary">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            cargarGastos();
+            cargarClientesSelect();
+            document.getElementById('gastoFecha').valueAsDate = new Date();
+        });
+
+        async function cargarGastos() {
+            try {
+                const response = await fetch('/api/gastos');
+                const gastos = await response.json();
+
+                const tbody = document.getElementById('tablaGastos');
+                if (gastos.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="empty">No hay gastos registrados</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = gastos.map(g => `
+                    <tr>
+                        <td>${new Date(g.fecha).toLocaleDateString()}</td>
+                        <td>${g.categoria}</td>
+                        <td>${g.descripcion || '-'}</td>
+                        <td>
+                            <span class="badge ${getBadgeClass(g.metodo_pago)}">
+                                ${formatMetodo(g.metodo_pago)}
+                            </span>
+                        </td>
+                        <td><strong>${formatMoney(g.total)}</strong></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="btn-icon btn-edit" onclick="editarGasto(${g.id})" title="Editar">✏️</button>
+                                <button class="btn-icon btn-detail" onclick="verDetalleGasto(${g.id})" title="Ver Detalle">📋</button>
+                                <button class="btn-icon btn-danger" onclick="eliminarGasto(${g.id})" title="Eliminar">🗑️</button>
+                            </div>
+                        </td>
+                    </tr>
+                `).join('');
+
+            } catch (error) {
+                console.error(error);
+            }
+        }
+
+        async function cargarClientesSelect() {
+            try {
+                const response = await fetch('/api/clientes');
+                const clientes = await response.json();
+                const select = document.getElementById('gastoCliente');
+                select.innerHTML = '<option value="">Seleccione un cliente...</option>';
+
+                clientes.forEach(c => {
+                    const option = document.createElement('option');
+                    option.value = c.id;
+                    option.textContent = c.nombre;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error("Error cargando clientes", error);
+            }
+        }
+
+        function actualizarMetodoGastoUI() {
+            const metodo = document.getElementById('gastoMetodo').value;
+            const grupoCliente = document.getElementById('grupoCliente');
+            const selectCliente = document.getElementById('gastoCliente');
+            const grupoDestino = document.getElementById('grupoDestinoGasto');
+
+            // Logica Cliente
+            if (metodo === 'transferencia_terceros') {
+                grupoCliente.style.display = 'block';
+                selectCliente.required = true;
+            } else {
+                grupoCliente.style.display = 'none';
+                selectCliente.required = false;
+            }
+
+            // Logica Destino (Origen)
+            if (metodo === 'transferencia') {
+                grupoDestino.style.display = 'block';
+            } else {
+                grupoDestino.style.display = 'none';
+            }
+        }
+
+        let editingGastoId = null;
+
+        function abrirModalGasto() {
+            editingGastoId = null;
+            document.getElementById('modalTitle').textContent = 'Registrar Gasto';
+            document.getElementById('formGasto').reset();
+            document.getElementById('gastoFecha').valueAsDate = new Date();
+
+            // Habilitar campos
+            document.getElementById('gastoCategoria').disabled = false;
+            document.getElementById('gastoMonto').disabled = false;
+            document.getElementById('gastoMetodo').disabled = false;
+            document.getElementById('gastoCliente').disabled = false;
+            document.getElementById('gastoDescripcion').disabled = false;
+            document.getElementById('btnGuardar').style.display = 'inline-block';
+
+            actualizarMetodoGastoUI();
+            document.getElementById('modalGasto').classList.add('active');
+        }
+
+        async function editarGasto(id) {
+            try {
+                const response = await fetch(`/api/gastos/${id}`);
+                const gasto = await response.json();
+
+                editingGastoId = id;
+                document.getElementById('modalTitle').textContent = 'Editar Gasto';
+
+                document.getElementById('gastoFecha').value = gasto.fecha.split('T')[0];
+                document.getElementById('gastoCategoria').value = gasto.categoria;
+                document.getElementById('gastoMonto').value = gasto.total;
+                document.getElementById('gastoMetodo').value = gasto.metodo_pago;
+
+                if (gasto.metodo_pago === 'transferencia_terceros') {
+                    actualizarMetodoGastoUI();
+                    document.getElementById('gastoCliente').value = gasto.cliente_id || "";
+                } else {
+                    actualizarMetodoGastoUI();
+                    if (gasto.metodo_pago === 'transferencia' && gasto.destino_caja) {
+                        document.getElementById('gastoDestino').value = gasto.destino_caja;
+                    }
+                }
+
+                document.getElementById('gastoDescripcion').value = gasto.descripcion || "";
+
+                // Habilitar campos
+                document.getElementById('gastoCategoria').disabled = false;
+                document.getElementById('gastoMonto').disabled = false;
+                document.getElementById('gastoMetodo').disabled = false;
+                document.getElementById('gastoCliente').disabled = false;
+                document.getElementById('gastoDescripcion').disabled = false;
+                document.getElementById('btnGuardar').style.display = 'inline-block';
+
+                document.getElementById('modalGasto').classList.add('active');
+            } catch (error) {
+                alert('Error al cargar gasto');
+            }
+        }
+
+        async function verDetalleGasto(id) {
+            try {
+                const response = await fetch(`/api/gastos/${id}`);
+                const gasto = await response.json();
+
+                document.getElementById('modalTitle').textContent = 'Detalle de Gasto';
+
+                document.getElementById('gastoFecha').value = gasto.fecha.split('T')[0];
+                document.getElementById('gastoCategoria').value = gasto.categoria;
+                document.getElementById('gastoMonto').value = gasto.total;
+                document.getElementById('gastoMetodo').value = gasto.metodo_pago;
+
+                if (gasto.metodo_pago === 'transferencia_terceros') {
+                    actualizarMetodoGastoUI();
+                    document.getElementById('gastoCliente').value = gasto.cliente_id || "";
+                } else {
+                    actualizarMetodoGastoUI();
+                    if (gasto.metodo_pago === 'transferencia' && gasto.destino_caja) {
+                        document.getElementById('gastoDestino').value = gasto.destino_caja;
+                    }
+                }
+
+                document.getElementById('gastoDescripcion').value = gasto.descripcion || "";
+
+                // Deshabilitar campos y ocultar botón de guardar
+                document.getElementById('gastoCategoria').disabled = true;
+                document.getElementById('gastoMonto').disabled = true;
+                document.getElementById('gastoMetodo').disabled = true;
+                document.getElementById('gastoCliente').disabled = true;
+                document.getElementById('gastoDescripcion').disabled = true;
+                document.getElementById('btnGuardar').style.display = 'none';
+
+                document.getElementById('modalGasto').classList.add('active');
+            } catch (error) {
+                alert('Error al cargar detalle del gasto');
+            }
+        }
+
+        function cerrarModalGasto() {
+            document.getElementById('modalGasto').classList.remove('active');
+        }
+
+        async function guardarGasto(e) {
+            e.preventDefault();
+
+            const metodo = document.getElementById('gastoMetodo').value;
+            const clienteId = document.getElementById('gastoCliente').value;
+            const monto = parseFloat(document.getElementById('gastoMonto').value);
+
+            if (metodo === 'transferencia_terceros' && !clienteId) {
+                alert('Debe seleccionar un cliente');
+                return;
+            }
+
+            const data = {
+                categoria: document.getElementById('gastoCategoria').value,
+                descripcion: document.getElementById('gastoDescripcion').value,
+                monto_neto: monto,
+                total: monto,
+                metodo_pago: metodo,
+                cliente_id: clienteId ? parseInt(clienteId) : null,
+                destino_caja: metodo === 'transferencia' ? document.getElementById('gastoDestino').value : null
+            };
+
+            try {
+                const url = editingGastoId ? `/api/gastos/${editingGastoId}` : '/api/gastos';
+                const method = editingGastoId ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Error al guardar');
+                }
+
+                alert(editingGastoId ? 'Gasto actualizado' : 'Gasto registrado');
+                cerrarModalGasto();
+                cargarGastos();
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        async function eliminarGasto(id) {
+            if (!confirm('¿Eliminar este gasto?')) return;
+
+            try {
+                await fetch(`/api/gastos/${id}`, { method: 'DELETE' });
+                cargarGastos();
+            } catch (error) {
+                alert('Error al eliminar');
+            }
+        }
+
+        function formatMetodo(m) {
+            if (m === 'transferencia_terceros') return 'Transf. Tercero';
+            return m.charAt(0).toUpperCase() + m.slice(1);
+        }
+
+        function getBadgeClass(m) {
+            if (m === 'efectivo') return 'badge-success';
+            if (m === 'transferencia') return 'badge-info';
+            return 'badge-warning';
+        }
+    </script>
+</body>
+
+</html>

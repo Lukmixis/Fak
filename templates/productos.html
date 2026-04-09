@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario - CRM Ferronik</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Ferronik</h1>
+            <span class="subtitle">CRM</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/ventas">Ventas</a></li>
+            <li><a href="/compras">Compras</a></li>
+            <li><a href="/proveedores">Proveedores</a></li>
+            <li><a href="/gastos">Gastos</a></li>
+            <li><a href="/cajas">Cajas</a></li>
+            <li><a href="/productos" class="active">Inventario</a></li>
+            <li><a href="/clientes">Clientes</a></li>
+            <li><a href="/comisiones">Comisiones</a></li>
+            <li><a href="/presupuestos">Presupuestos</a></li>
+            <li><a href="/chequera">Chequera</a></li>
+            <li><a href="/reportes">Reportes</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>Inventario</h2>
+            <button class="btn btn-primary" onclick="abrirModalProducto()">+ Nuevo Producto</button>
+        </header>
+
+        <section class="productos-section">
+            <div class="data-card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 30px;"></th>
+                            <th>Codigo</th>
+                            <th>Categoria</th>
+                            <th>Nombre</th>
+                            <th>Stock</th>
+                            <th>Costo</th>
+                            <th>Conversion</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaProductos">
+                        <tr>
+                            <td colspan="7" class="empty-state">Cargando inventario...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Producto -->
+    <div id="modalProducto" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 id="modalProductoTitulo">Nuevo Producto</h3>
+                <button class="close-btn" onclick="cerrarModalProducto()">&times;</button>
+            </div>
+            <form id="formProducto" onsubmit="guardarProducto(event)">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Codigo</label>
+                        <input type="text" id="productoCodigo" required placeholder="Ej: ADN-8">
+                    </div>
+                    <div class="form-group">
+                        <label>Categoria</label>
+                        <input type="text" id="productoCategoria" required placeholder="Ej: Hierros, Alambres">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Nombre</label>
+                    <input type="text" id="productoNombre" required placeholder="Ej: Hierro ADN N8 de 12m">
+                </div>
+
+                <!-- UNIDAD PREFERENTE -->
+                <div class="unidad-section">
+                    <h4>Unidad de Medida</h4>
+                    <p class="help-text">Selecciona en que unidad medis el stock y el costo de este producto:</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Unidad Preferente</label>
+                            <select id="productoUnidadPref" onchange="actualizarLabels()">
+                                <option value="unidad">Unidades</option>
+                                <option value="kg">Kilogramos (kg)</option>
+                                <option value="metros">Metros</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label id="labelStock">Stock Inicial</label>
+                            <input type="number" id="productoStock" step="0.01" value="0" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label id="labelCosto">Costo Neto</label>
+                            <input type="number" id="productoCosto" step="0.01" required>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONVERSION OPCIONAL -->
+                <div class="equivalencia-section">
+                    <h4>Conversion (opcional)</h4>
+                    <p class="help-text">Si el producto puede venderse en otra unidad, configura la conversion:</p>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Unidad Alternativa</label>
+                            <select id="productoUnidadAlt">
+                                <option value="">Sin conversion</option>
+                                <option value="unidad">Unidades</option>
+                                <option value="kg">Kilogramos (kg)</option>
+                                <option value="metros">Metros</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label id="labelFactor">Factor de Conversion</label>
+                            <input type="number" id="productoFactor" step="0.000001" placeholder="Ej: 0.001">
+                            <small class="help-text" id="helpFactor">1 unidad alt. = X unidad pref.</small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>ID MercadoLibre (opcional)</label>
+                    <input type="text" id="productoML" placeholder="MLA...">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModalProducto()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Stock -->
+    <div id="modalStock" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Movimiento de Stock</h3>
+                <button class="close-btn" onclick="cerrarModalStock()">&times;</button>
+            </div>
+            <form id="formStock" onsubmit="guardarMovimientoStock(event)">
+                <input type="hidden" id="stockProductoCodigo">
+                <input type="hidden" id="stockUnidad">
+                <div class="form-group">
+                    <label>Tipo de Movimiento</label>
+                    <select id="stockTipo" required>
+                        <option value="entrada">Entrada (compra/reposicion)</option>
+                        <option value="salida">Salida (ajuste/perdida)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label id="labelStockCantidad">Cantidad</label>
+                    <input type="number" id="stockCantidad" step="0.01" min="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label>Motivo</label>
+                    <input type="text" id="stockMotivo" placeholder="Ej: Compra a proveedor">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModalStock()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        let editando = false;
+        let productosCache = [];
+
+        document.addEventListener('DOMContentLoaded', cargarProductos);
+
+        async function cargarProductos() {
+            try {
+                const response = await fetch('/api/productos');
+                productosCache = await response.json();
+                mostrarProductos(productosCache);
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('tablaProductos').innerHTML =
+                    '<tr><td colspan="7" class="empty-state">Error al cargar inventario</td></tr>';
+            }
+        }
+
+        function mostrarProductos(productos) {
+            const tbody = document.getElementById('tablaProductos');
+
+            if (!productos || productos.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No hay productos. Agrega el primero!</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = productos.map(p => {
+                const unidadPref = p.unidad_preferente || 'unidad';
+                const tieneAlt = p.unidad_alternativa && p.factor_conversion;
+
+                // Stock en unidad preferente (max 2 decimales)
+                const stockPref = parseFloat(p.stock_actual).toFixed(2);
+                // Stock en unidad alternativa (convertido)
+                const stockAlt = tieneAlt ? (p.stock_actual / p.factor_conversion).toFixed(2) : null;
+
+                // Preparar displays
+                const stockPrefDisplay = `${stockPref} ${unidadPref}`;
+                const stockAltDisplay = tieneAlt ? `${stockAlt} ${p.unidad_alternativa}` : null;
+
+                const costoDisplay = `${formatMoney(p.costo_neto)}/${unidadPref}`;
+
+                let conversionBadge = '<span class="text-muted">-</span>';
+                if (tieneAlt) {
+                    conversionBadge = `<span class="badge badge-conversion">1 ${p.unidad_alternativa} = ${p.factor_conversion} ${unidadPref}</span>`;
+                }
+
+                // Boton toggle solo si tiene unidad alternativa
+                const toggleBtn = tieneAlt ?
+                    `<button class="btn btn-toggle btn-sm" onclick="toggleUnidad(this, '${stockPrefDisplay}', '${stockAltDisplay}')" title="Cambiar unidad">⇄</button>` : '';
+
+                return `
+                <tr data-id="${p.codigo}">
+                    <td class="drag-handle" style="cursor: move; color: #888; font-size: 1.2rem; text-align: center;">☰</td>
+                    <td><strong>${p.codigo}</strong></td>
+                    <td>${p.categoria}</td>
+                    <td>${p.nombre}</td>
+                    <td class="stock-cell">
+                        <span class="stock-display ${p.stock_actual <= 0 ? 'negative' : ''}">${stockPrefDisplay}</span>
+                        ${toggleBtn}
+                        <button class="btn btn-outline btn-sm" onclick="abrirModalStock('${p.codigo}', '${unidadPref}')">±</button>
+                    </td>
+                    <td>${costoDisplay}</td>
+                    <td>${conversionBadge}</td>
+                    <td>
+                        <button class="btn btn-outline btn-sm" onclick="editarProducto('${p.codigo}')">Editar</button>
+                        <button class="btn btn-danger btn-sm" onclick="eliminarProducto('${p.codigo}')">X</button>
+                    </td>
+                </tr>
+            `}).join('');
+
+            // Init Sortable
+            const el = document.getElementById('tablaProductos');
+            if (window.sortableInstance) window.sortableInstance.destroy(); // Clean old instance
+
+            window.sortableInstance = Sortable.create(el, {
+                handle: '.drag-handle',
+                animation: 150,
+                onEnd: async function (evt) {
+                    const rows = Array.from(el.querySelectorAll('tr'));
+                    const orden = rows.map((row, index) => ({
+                        codigo: row.getAttribute('data-id'),
+                        orden: index
+                    }));
+
+                    try {
+                        await fetch('/api/productos/reordenar', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(orden)
+                        });
+                        console.log('Orden actualizado');
+                    } catch (e) {
+                        console.error('Error guardando orden', e);
+                    }
+                }
+            });
+        }
+
+
+        // Toggle entre unidades
+        function toggleUnidad(btn, stockPref, stockAlt) {
+            const span = btn.parentElement.querySelector('.stock-display');
+            const currentText = span.textContent;
+
+            if (currentText === stockPref) {
+                span.textContent = stockAlt;
+                btn.classList.add('active');
+            } else {
+                span.textContent = stockPref;
+                btn.classList.remove('active');
+            }
+        }
+
+        function actualizarLabels() {
+            const unidad = document.getElementById('productoUnidadPref').value;
+            document.getElementById('labelStock').textContent = `Stock Inicial (${unidad})`;
+            document.getElementById('labelCosto').textContent = `Costo Neto (por ${unidad})`;
+        }
+
+        function abrirModalProducto() {
+            editando = false;
+            document.getElementById('modalProductoTitulo').textContent = 'Nuevo Producto';
+            document.getElementById('formProducto').reset();
+            document.getElementById('productoCodigo').disabled = false;
+            actualizarLabels();
+            document.getElementById('modalProducto').classList.add('active');
+        }
+
+        function cerrarModalProducto() {
+            document.getElementById('modalProducto').classList.remove('active');
+        }
+
+        async function editarProducto(codigo) {
+            try {
+                const response = await fetch(`/api/productos/${codigo}`);
+                const producto = await response.json();
+
+                editando = true;
+                document.getElementById('modalProductoTitulo').textContent = 'Editar Producto';
+                document.getElementById('productoCodigo').value = producto.codigo;
+                document.getElementById('productoCodigo').disabled = true;
+                document.getElementById('productoCategoria').value = producto.categoria;
+                document.getElementById('productoNombre').value = producto.nombre;
+                document.getElementById('productoUnidadPref').value = producto.unidad_preferente || 'unidad';
+                document.getElementById('productoStock').value = producto.inventario_inicial;
+                document.getElementById('productoCosto').value = producto.costo_neto;
+                document.getElementById('productoUnidadAlt').value = producto.unidad_alternativa || '';
+                document.getElementById('productoFactor').value = producto.factor_conversion || '';
+                document.getElementById('productoML').value = producto.ml_item_id || '';
+
+                actualizarLabels();
+                document.getElementById('modalProducto').classList.add('active');
+            } catch (error) {
+                alert('Error al cargar producto');
+            }
+        }
+
+        async function guardarProducto(event) {
+            event.preventDefault();
+
+            const codigo = document.getElementById('productoCodigo').value;
+            const unidadAlt = document.getElementById('productoUnidadAlt').value;
+            const factor = document.getElementById('productoFactor').value;
+
+            const data = {
+                codigo: codigo,
+                categoria: document.getElementById('productoCategoria').value,
+                nombre: document.getElementById('productoNombre').value,
+                unidad_preferente: document.getElementById('productoUnidadPref').value,
+                inventario_inicial: parseFloat(document.getElementById('productoStock').value) || 0,
+                costo_neto: parseFloat(document.getElementById('productoCosto').value),
+                unidad_alternativa: unidadAlt || null,
+                factor_conversion: factor ? parseFloat(factor) : null,
+                ml_item_id: document.getElementById('productoML').value || null
+            };
+
+            try {
+                const url = editando ? `/api/productos/${codigo}` : '/api/productos';
+                const method = editando ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) throw new Error('Error al guardar');
+
+                alert(editando ? 'Producto actualizado' : 'Producto creado');
+                cerrarModalProducto();
+                cargarProductos();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function eliminarProducto(codigo) {
+            if (!confirm(`Eliminar el producto ${codigo}?`)) return;
+
+            try {
+                const response = await fetch(`/api/productos/${codigo}`, { method: 'DELETE' });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Error al eliminar');
+                }
+
+                alert('Producto eliminado');
+                cargarProductos();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Stock
+        function abrirModalStock(codigo, unidad) {
+            document.getElementById('stockProductoCodigo').value = codigo;
+            document.getElementById('stockUnidad').value = unidad;
+            document.getElementById('labelStockCantidad').textContent = `Cantidad (${unidad})`;
+            document.getElementById('formStock').reset();
+            document.getElementById('stockProductoCodigo').value = codigo;
+            document.getElementById('modalStock').classList.add('active');
+        }
+
+        function cerrarModalStock() {
+            document.getElementById('modalStock').classList.remove('active');
+        }
+
+        async function guardarMovimientoStock(event) {
+            event.preventDefault();
+
+            const codigo = document.getElementById('stockProductoCodigo').value;
+            const data = {
+                producto_codigo: codigo,
+                tipo: document.getElementById('stockTipo').value,
+                cantidad: parseFloat(document.getElementById('stockCantidad').value),
+                motivo: document.getElementById('stockMotivo').value
+            };
+
+            try {
+                await fetch(`/api/productos/${codigo}/stock`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                alert('Movimiento registrado');
+                cerrarModalStock();
+                cargarProductos();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+    </script>
+
+    <style>
+        .data-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 0.8rem;
+            margin-left: 4px;
+        }
+
+        .positive {
+            color: var(--success);
+        }
+
+        .negative {
+            color: var(--danger);
+        }
+
+        .modal-large {
+            max-width: 700px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 16px;
+        }
+
+        .form-row .form-group {
+            flex: 1;
+        }
+
+        .unidad-section,
+        .equivalencia-section {
+            background: var(--bg-dark);
+            padding: 16px;
+            border-radius: var(--radius-md);
+            margin: 16px 0;
+            border: 1px solid var(--border);
+        }
+
+        .unidad-section h4,
+        .equivalencia-section h4 {
+            margin-bottom: 8px;
+            font-size: 0.95rem;
+        }
+
+        .badge {
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-info {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .badge-conversion {
+            background: linear-gradient(135deg, #0ea5e9 0%, #06b6d4 100%);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            display: inline-block;
+            white-space: nowrap;
+            box-shadow: 0 2px 8px rgba(14, 165, 233, 0.3);
+        }
+
+        .text-muted {
+            color: var(--text-secondary);
+        }
+
+        /* Toggle unidades */
+        .stock-cell {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stock-display {
+            min-width: 80px;
+        }
+
+        .btn-toggle {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+            padding: 4px 8px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-toggle:hover {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        .btn-toggle.active {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+    </style>
+</body>
+
+</html>

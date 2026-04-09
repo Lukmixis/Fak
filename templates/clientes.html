@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clientes - CRM Ferronik</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Ferronik</h1>
+            <span class="subtitle">CRM</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/ventas">Ventas</a></li>
+            <li><a href="/compras">Compras</a></li>
+            <li><a href="/proveedores">Proveedores</a></li>
+            <li><a href="/gastos">Gastos</a></li>
+            <li><a href="/cajas">Cajas</a></li>
+            <li><a href="/productos">Inventario</a></li>
+            <li><a href="/clientes" class="active">Clientes</a></li>
+            <li><a href="/comisiones">Comisiones</a></li>
+            <li><a href="/presupuestos">Presupuestos</a></li>
+            <li><a href="/chequera">Chequera</a></li>
+            <li><a href="/reportes">Reportes</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>Gestión de Clientes</h2>
+            <button class="btn btn-primary" onclick="abrirModalCliente()">+ Nuevo Cliente</button>
+        </header>
+
+        <section class="clientes-section">
+            <div class="data-card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Nombre</th>
+                            <th>Descripción</th>
+                            <th>Saldo CC (Deuda)</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaClientes">
+                        <tr>
+                            <td colspan="5" class="empty-state">Cargando clientes...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Cliente -->
+    <div id="modalCliente" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalClienteTitulo">Nuevo Cliente</h3>
+                <button class="close-btn" onclick="cerrarModalCliente()">&times;</button>
+            </div>
+            <form id="formCliente" onsubmit="guardarCliente(event)">
+                <input type="hidden" id="clienteId">
+                <div class="form-group">
+                    <label>Nombre</label>
+                    <input type="text" id="clienteNombre" required>
+                </div>
+                <div class="form-group">
+                    <label>Descripción / Tipo</label>
+                    <select id="clienteDescripcion">
+                        <option value="CF">Consumidor Final</option>
+                        <option value="Revendedor">Revendedor</option>
+                        <option value="Corralon">Corralón</option>
+                        <option value="Empresa">Empresa</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>CUIT (opcional)</label>
+                    <input type="text" id="clienteCuit" placeholder="XX-XXXXXXXX-X">
+                </div>
+                <div class="form-group">
+                    <label>Tipo Fiscal</label>
+                    <select id="clienteTipo">
+                        <option value="consumidor_final">Consumidor Final</option>
+                        <option value="resp_inscripto">Responsable Inscripto</option>
+                        <option value="monotributista">Monotributista</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Teléfono</label>
+                    <input type="text" id="clienteTelefono">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="clienteEmail">
+                </div>
+                <div class="form-group">
+                    <label>Dirección</label>
+                    <textarea id="clienteDireccion" rows="2"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModalCliente()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Stock/Acopio Mercadería -->
+    <div id="modalAcopio" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3>Acopio de Mercadería (Pendiente de Retiro)</h3>
+                <button class="close-btn" onclick="cerrarModalAcopio()">&times;</button>
+            </div>
+            <div class="acopio-content">
+                <p class="description-text">Productos comprados que el cliente aún no ha retirado.</p>
+                <div id="listaPendientes" class="lista-items-acopio"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Retirar Item -->
+    <div id="modalRetiro" class="modal" style="z-index: 1100;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Retirar Mercadería</h3>
+                <button class="close-btn" onclick="cerrarModalRetiro()">&times;</button>
+            </div>
+            <form id="formRetiro" onsubmit="confirmarRetiro(event)">
+                <input type="hidden" id="retiroItemId">
+                <div class="form-group">
+                    <label>Producto</label>
+                    <input type="text" id="retiroProductoNombre" disabled>
+                </div>
+                <div class="form-group">
+                    <label>Pendiente</label>
+                    <input type="text" id="retiroPendiente" disabled>
+                </div>
+                <div class="form-group">
+                    <label>Cantidad a Retirar</label>
+                    <input type="number" id="retiroCantidad" step="0.01" min="0.01" required>
+                </div>
+                <div class="form-group">
+                    <label>Usuario / Responsable</label>
+                    <input type="text" id="retiroUsuario" placeholder="Quien entrega...">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModalRetiro()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Confirmar Retiro</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Cuenta Corriente (Financiero) -->
+    <div id="modalCuenta" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 id="cuentaTitulo">Cuenta Corriente</h3>
+                <button class="close-btn" onclick="cerrarModalCuenta()">&times;</button>
+            </div>
+            <div class="cuenta-body">
+                <div class="cuenta-resumen" id="cuentaResumen"></div>
+
+                <div class="cuenta-actions">
+                    <button class="btn btn-success" onclick="abrirModalPagoCC()">+ Registrar Pago</button>
+                </div>
+
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Fecha</th>
+                            <th>Concepto</th>
+                            <th>Debe (Deuda)</th>
+                            <th>Haber (Pago)</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuentaMovimientos"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Registrar Pago CC -->
+    <div id="modalPagoCC" class="modal" style="z-index: 1100;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Registrar Movimiento CC</h3>
+                <button class="close-btn" onclick="cerrarModalPagoCC()">&times;</button>
+            </div>
+            <form id="formPagoCC" onsubmit="guardarPagoCC(event)">
+                <input type="hidden" id="pagoClienteId">
+                <div class="form-group">
+                    <label>Tipo</label>
+                    <select id="pagoTipo">
+                        <option value="haber">💰 Pago / Entrega (Baja deuda)</option>
+                        <option value="debe">📝 Nota de Débito (Sube deuda)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Forma de Pago</label>
+                    <select id="pagoFormaPago" onchange="toggleProveedorSelector()">
+                        <option value="efectivo">💵 Efectivo</option>
+                        <option value="transferencia">🏦 Transferencia</option>
+                        <option value="transferencia_terceros">🔄 Transferencia a Terceros (Proveedor)</option>
+                        <option value="cheque">📝 Cheque</option>
+                        <option value="mercadopago">📱 MercadoPago</option>
+                    </select>
+                </div>
+                <!-- Destino Caja (para Pagos que ingresan dinero: Haber) -->
+                <div class="form-group" id="grupoDestinoCC" style="display: none;">
+                    <label>Destino Caja</label>
+                    <select id="pagoDestinoCaja">
+                        <option value="santander">Banco Santander</option>
+                        <option value="mercadopago">Mercado Pago</option>
+                        <option value="caja_efectivo">Caja Efectivo</option>
+                    </select>
+                </div>
+                <div class="form-group" id="grupoProveedor" style="display: none;">
+                    <label>Proveedor con CC</label>
+                    <select id="pagoProveedorId">
+                        <option value="">Seleccione un proveedor...</option>
+                    </select>
+                    <small class="hint">El monto se descontará de nuestra deuda con este proveedor.</small>
+                </div>
+                <!-- Campos de Cheque (ocultos por defecto) -->
+                <div id="grupoCheque" style="display: none;">
+                    <div class="form-group">
+                        <label>Número de Cheque</label>
+                        <input type="text" id="chequeNumero" placeholder="Ej: 12345678">
+                    </div>
+                    <div class="form-group">
+                        <label>CUIT Emisor</label>
+                        <input type="text" id="chequeCuit" placeholder="Ej: 20-12345678-9">
+                    </div>
+                    <div class="form-group">
+                        <label>Banco</label>
+                        <input type="text" id="chequeBanco" placeholder="Ej: Santander, Galicia...">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Fecha Emisión</label>
+                            <input type="date" id="chequeFechaEmision">
+                        </div>
+                        <div class="form-group">
+                            <label>Fecha Cobro</label>
+                            <input type="date" id="chequeFechaCobro">
+                        </div>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Monto</label>
+                    <input type="number" id="pagoMonto" step="0.01" min="0.01" required
+                        oninput="actualizarHelperMonto(this)">
+                    <small id="montoHelper"
+                        style="color: #4ade80; font-weight: bold; display: block; margin-top: 5px; font-size: 0.9rem;"></small>
+                </div>
+                <div class="form-group">
+                    <label>Descripción</label>
+                    <input type="text" id="pagoDescripcion" placeholder="Ej: Pago parcial, Anticipo...">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModalPagoCC()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Registrar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        let editandoCliente = false;
+        let activeClienteId = null;
+
+        function actualizarHelperMonto(input) {
+            const val = parseFloat(input.value);
+            const helper = document.getElementById('montoHelper');
+            if (!val || isNaN(val)) {
+                helper.textContent = '';
+                return;
+            }
+            helper.textContent = new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(val);
+        }
+
+        document.addEventListener('DOMContentLoaded', cargarClientes);
+
+        async function cargarClientes() {
+            try {
+                const response = await fetch('/api/clientes');
+                const clientes = await response.json();
+                mostrarClientes(clientes);
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function mostrarClientes(clientes) {
+            const tbody = document.getElementById('tablaClientes');
+
+            if (!clientes || clientes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-state">No hay clientes</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = clientes.map(c => `
+                <tr>
+                    <td>#${c.id}</td>
+                    <td>
+                        <strong>${c.nombre}</strong><br>
+                        <small class="text-muted">${c.cuit || 'Sin CUIT'}</small>
+                    </td>
+                    <td><span class="badge badge-info">${c.descripcion || 'CF'}</span></td>
+                    <td class="${(c.saldo_cuenta_corriente || 0) > 0 ? 'negative' : 'positive'}">
+                        ${formatMoney(c.saldo_cuenta_corriente || 0)}
+                    </td>
+                    <td>
+                        <button class="btn btn-secondary btn-sm" onclick="verCuentaCorriente(${c.id})" title="Cuenta Corriente">💲 CC</button>
+                        <button class="btn btn-warning btn-sm" onclick="verAcopios(${c.id})" title="Mercadería Pendiente">📦 Stock</button>
+                        <button class="btn btn-outline btn-sm" onclick="editarCliente(${c.id})" title="Editar">✏️</button>
+                        <button class="btn btn-danger btn-sm" onclick="eliminarCliente(${c.id})" title="Eliminar">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // --- Clientes CRUD ---
+        function abrirModalCliente() {
+            editandoCliente = false;
+            document.getElementById('modalClienteTitulo').textContent = 'Nuevo Cliente';
+            document.getElementById('formCliente').reset();
+            document.getElementById('modalCliente').classList.add('active');
+        }
+
+        function cerrarModalCliente() {
+            document.getElementById('modalCliente').classList.remove('active');
+        }
+
+        async function editarCliente(id) {
+            try {
+                const response = await fetch(`/api/clientes/${id}`);
+                const cliente = await response.json();
+
+                editandoCliente = true;
+                document.getElementById('modalClienteTitulo').textContent = 'Editar Cliente';
+                document.getElementById('clienteId').value = cliente.id;
+                document.getElementById('clienteNombre').value = cliente.nombre;
+                document.getElementById('clienteDescripcion').value = cliente.descripcion || 'CF';
+                document.getElementById('clienteCuit').value = cliente.cuit || '';
+                document.getElementById('clienteTipo').value = cliente.tipo_fiscal;
+                document.getElementById('clienteTelefono').value = cliente.telefono || '';
+                document.getElementById('clienteEmail').value = cliente.email || '';
+                document.getElementById('clienteDireccion').value = cliente.direccion || '';
+
+                document.getElementById('modalCliente').classList.add('active');
+            } catch (error) {
+                alert('Error al cargar cliente');
+            }
+        }
+
+        async function guardarCliente(event) {
+            event.preventDefault();
+            const id = document.getElementById('clienteId').value;
+            const data = {
+                nombre: document.getElementById('clienteNombre').value,
+                descripcion: document.getElementById('clienteDescripcion').value,
+                cuit: document.getElementById('clienteCuit').value || null,
+                tipo_fiscal: document.getElementById('clienteTipo').value,
+                telefono: document.getElementById('clienteTelefono').value || null,
+                email: document.getElementById('clienteEmail').value || null,
+                direccion: document.getElementById('clienteDireccion').value || null
+            };
+
+            try {
+                const url = editandoCliente ? `/api/clientes/${id}` : '/api/clientes';
+                const method = editandoCliente ? 'PUT' : 'POST';
+
+                await fetch(url, {
+                    method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                alert(editandoCliente ? 'Cliente actualizado' : 'Cliente creado');
+                cerrarModalCliente();
+                cargarClientes();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function eliminarCliente(id) {
+            if (!confirm('¿Eliminar este cliente?')) return;
+            try {
+                const response = await fetch(`/api/clientes/${id}`, { method: 'DELETE' });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Error al eliminar');
+                }
+
+                alert('Cliente eliminado');
+                cargarClientes();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // --- Cuenta Corriente (Dinero) ---
+        async function verCuentaCorriente(id) {
+            activeClienteId = id;
+            try {
+                const response = await fetch(`/api/clientes/${id}/cuenta-corriente`);
+                const data = await response.json();
+
+                document.getElementById('cuentaTitulo').textContent = `Cuenta Corriente: ${data.cliente_nombre}`;
+
+                // Mostrar Saldo
+                document.getElementById('cuentaResumen').innerHTML = `
+                    <div class="saldo-box ${data.saldo_total > 0 ? 'deuda' : 'ok'}">
+                        <span>Saldo Total (Deuda):</span>
+                        <h2>${formatMoney(data.saldo_total)}</h2>
+                    </div>
+                `;
+
+                // Tabla Movimientos
+                const tbody = document.getElementById('cuentaMovimientos');
+                if (!data.movimientos || data.movimientos.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="empty-state">Sin movimientos registrados</td></tr>';
+                } else {
+                    // Ordenar por fecha desc
+                    const movs = data.movimientos.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
+
+                    tbody.innerHTML = movs.map(m => `
+                        <tr>
+                            <td>${formatDate(m.fecha)}</td>
+                            <td>${m.descripcion || '-'}</td>
+                            <td class="text-danger">${m.tipo === 'debe' ? formatMoney(m.monto) : '-'}</td>
+                            <td class="text-success">${m.tipo === 'haber' ? formatMoney(m.monto) : '-'}</td>
+                            <td>
+                                <button class="btn btn-danger btn-sm" onclick="eliminarMovimientoCC(${data.cliente_id}, ${m.id})" title="Eliminar Movimiento">🗑️</button>
+                            </td>
+                        </tr>
+                    `).join('');
+                }
+
+                document.getElementById('modalCuenta').classList.add('active');
+            } catch (e) {
+                console.error(e);
+                alert('Error al cargar la cuenta corriente');
+            }
+        }
+
+        async function eliminarMovimientoCC(clienteId, movimientoId) {
+            if (!confirm('¿Seguro que desea eliminar este movimiento? Esta acción no se puede deshacer.')) return;
+
+            try {
+                const res = await fetch(`/api/clientes/${clienteId}/movimiento-cc/${movimientoId}`, {
+                    method: 'DELETE'
+                });
+
+                if (res.ok) {
+                    alert('Movimiento eliminado');
+                    verCuentaCorriente(clienteId); // Reload modal
+                    cargarClientes(); // Reload main table
+                } else {
+                    const err = await res.json();
+                    alert('Error: ' + (err.detail || 'No se pudo eliminar'));
+                }
+            } catch (e) {
+                alert('Error de conexión: ' + e.message);
+            }
+        }
+
+        function cerrarModalCuenta() {
+            document.getElementById('modalCuenta').classList.remove('active');
+        }
+
+        let proveedoresConCC = []; // Cache de proveedores con CC
+
+        async function cargarProveedoresConCC() {
+            try {
+                const response = await fetch('/api/proveedores/?activo=true');
+                const proveedores = await response.json();
+                // Filtrar solo los que tienen CC (sin importar el saldo)
+                proveedoresConCC = proveedores.filter(p => p.tiene_cc);
+
+                const select = document.getElementById('pagoProveedorId');
+                select.innerHTML = '<option value="">Seleccione un proveedor...</option>' +
+                    proveedoresConCC.map(p =>
+                        `<option value="${p.id}">${p.razon_social} - Saldo: ${formatMoney(p.saldo_cc)}</option>`
+                    ).join('');
+            } catch (e) {
+                console.error('Error cargando proveedores:', e);
+            }
+        }
+
+        function toggleProveedorSelector() {
+            const formaPago = document.getElementById('pagoFormaPago').value;
+            const tipo = document.getElementById('pagoTipo').value; // haber (pago) o debe (debito)
+
+            const grupoProveedor = document.getElementById('grupoProveedor');
+            const selectProveedor = document.getElementById('pagoProveedorId');
+            const grupoCheque = document.getElementById('grupoCheque');
+            const grupoDestino = document.getElementById('grupoDestinoCC');
+
+            // Reset visibilidad
+            grupoProveedor.style.display = 'none';
+            grupoCheque.style.display = 'none';
+            grupoDestino.style.display = 'none';
+            selectProveedor.required = false;
+
+            if (formaPago === 'transferencia_terceros') {
+                grupoProveedor.style.display = 'block';
+                selectProveedor.required = true;
+                cargarProveedoresConCC();
+            } else if (formaPago === 'cheque') {
+                grupoCheque.style.display = 'block';
+            } else if (formaPago === 'transferencia') {
+                // Si es Transferencia, mostramos selector de destino (Santander/MP)
+                grupoDestino.style.display = 'block';
+            }
+        }
+
+        function abrirModalPagoCC() {
+            document.getElementById('pagoClienteId').value = activeClienteId;
+            document.getElementById('formPagoCC').reset();
+            document.getElementById('grupoProveedor').style.display = 'none';
+            document.getElementById('grupoCheque').style.display = 'none';
+            toggleProveedorSelector();
+            document.getElementById('pagoProveedorId').required = false;
+            document.getElementById('modalPagoCC').classList.add('active');
+        }
+
+        function cerrarModalPagoCC() {
+            document.getElementById('modalPagoCC').classList.remove('active');
+        }
+
+        async function guardarPagoCC(event) {
+            event.preventDefault();
+            const clienteId = parseInt(document.getElementById('pagoClienteId').value);
+            const formaPago = document.getElementById('pagoFormaPago').value;
+            const proveedorId = document.getElementById('pagoProveedorId').value;
+
+            let metodoPagoBackend = formaPago;
+            // Corregir mapeo para evitar error de validación en backend
+            if (formaPago === 'transferencia_terceros') {
+                metodoPagoBackend = 'transferencia';
+            } else if (formaPago === 'mercadopago') {
+                metodoPagoBackend = 'mercadopago';
+            }
+
+            const data = {
+                cliente_id: clienteId,
+                tipo: document.getElementById('pagoTipo').value,
+                forma_pago: formaPago,
+                monto: parseFloat(document.getElementById('pagoMonto').value),
+                descripcion: document.getElementById('pagoDescripcion').value || null,
+                destino_caja: formaPago === 'transferencia' ? document.getElementById('pagoDestinoCaja').value : null,
+                metodo_pago: metodoPagoBackend
+            };
+
+            // Agregar proveedor_id solo si es transferencia a terceros
+            if (formaPago === 'transferencia_terceros') {
+                if (!proveedorId) {
+                    alert('Debe seleccionar un proveedor para transferencia a terceros');
+                    return;
+                }
+                data.proveedor_id = parseInt(proveedorId);
+            }
+
+            // Agregar datos del cheque si la forma de pago es cheque
+            if (formaPago === 'cheque') {
+                const chequeNumero = document.getElementById('chequeNumero').value;
+                const chequeCuit = document.getElementById('chequeCuit').value;
+                const chequeBanco = document.getElementById('chequeBanco').value;
+                const chequeFechaEmision = document.getElementById('chequeFechaEmision').value;
+                const chequeFechaCobro = document.getElementById('chequeFechaCobro').value;
+
+                if (!chequeNumero || !chequeCuit || !chequeBanco || !chequeFechaEmision || !chequeFechaCobro) {
+                    alert('Para pago con cheque se requieren todos los datos: número, CUIT emisor, banco, fecha emisión, fecha cobro');
+                    return;
+                }
+
+                data.cheque_numero = chequeNumero;
+                data.cheque_cuit_emisor = chequeCuit;
+                data.cheque_banco = chequeBanco;
+                data.cheque_fecha_emision = chequeFechaEmision + 'T00:00:00';
+                data.cheque_fecha_cobro = chequeFechaCobro + 'T00:00:00';
+            }
+
+            try {
+                const res = await fetch(`/api/clientes/${clienteId}/movimiento-cc`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!res.ok) {
+                    const errorData = await res.json();
+                    throw new Error(errorData.detail || 'Error al registrar');
+                }
+
+                alert('Movimiento registrado');
+                cerrarModalPagoCC();
+                verCuentaCorriente(clienteId); // Recargar modal CC
+                cargarClientes(); // Actualizar tabla principal
+            } catch (e) {
+                alert(e.message);
+            }
+        }
+
+        // --- Stock / Acopio (Mercadería) ---
+        async function verAcopios(id) {
+            try {
+                const response = await fetch(`/api/clientes/${id}/acopio-mercaderia`);
+
+                if (!response.ok) {
+                    const text = await response.text();
+                    throw new Error(`Server status: ${response.status} - ${text}`);
+                }
+
+                const items = await response.json();
+
+                const container = document.getElementById('listaPendientes');
+
+                if (!items || items.length === 0) {
+                    container.innerHTML = '<div class="empty-state">No hay mercadería pendiente de retiro.</div>';
+                } else {
+                    container.innerHTML = `<table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Comprado</th>
+                                <th>Entregado</th>
+                                <th>Pendiente</th>
+                                <th>Accion</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${items.map(item => {
+                        const pendiente = item.cantidad - item.cantidad_entregada;
+                        return `
+                                <tr>
+                                    <td>${item.producto_codigo}</td>
+                                    <td>${item.cantidad}</td>
+                                    <td>${item.cantidad_entregada}</td>
+                                    <td><strong>${pendiente.toFixed(2)}</strong></td>
+                                    <td>
+                                        <button class="btn btn-primary btn-sm" 
+                                            onclick="abrirRetiro(${item.id}, '${item.producto_codigo}', ${pendiente})">
+                                            Retirar
+                                        </button>
+                                        <button class="btn btn-success btn-sm" 
+                                            onclick="finalizarAcopio(${item.id})" title="Finalizar (Marcar como retirado)">
+                                            ✓
+                                        </button>
+                                    </td>
+                                </tr>`;
+                    }).join('')}
+                        </tbody>
+                    </table>`;
+                }
+
+                document.getElementById('modalAcopio').classList.add('active');
+            } catch (e) {
+                console.error(e);
+                alert('Error al cargar acopios: ' + e.message);
+            }
+        }
+
+        function cerrarModalAcopio() {
+            document.getElementById('modalAcopio').classList.remove('active');
+        }
+
+        function abrirRetiro(itemId, prodNombre, pendiente) {
+            document.getElementById('retiroItemId').value = itemId;
+            document.getElementById('retiroProductoNombre').value = prodNombre;
+            document.getElementById('retiroPendiente').value = pendiente;
+            document.getElementById('retiroCantidad').value = pendiente; // Valor sugerido
+            document.getElementById('retiroCantidad').max = pendiente;
+            document.getElementById('modalRetiro').classList.add('active');
+        }
+
+        function cerrarModalRetiro() {
+            document.getElementById('modalRetiro').classList.remove('active');
+        }
+
+        async function confirmarRetiro(event) {
+            event.preventDefault();
+
+            const data = {
+                venta_item_id: parseInt(document.getElementById('retiroItemId').value),
+                cantidad: parseFloat(document.getElementById('retiroCantidad').value),
+                usuario: document.getElementById('retiroUsuario').value || null
+            };
+
+            try {
+                const res = await fetch('/api/acopios/retirar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!res.ok) {
+                    console.error('Error status:', res.status, res.statusText);
+                    let errMsg = 'Error en la solicitud';
+                    try {
+                        const err = await res.json();
+                        errMsg = err.detail || errMsg;
+                    } catch (e) {
+                        // Si no es JSON (ej: 404 HTML o 405 HTML)
+                        const text = await res.text();
+                        console.error('Error body:', text);
+                        errMsg = `Error ${res.status}: ${res.statusText}`;
+                    }
+                    throw new Error(errMsg);
+                }
+
+                alert('Retiro registrado correctamente');
+                cerrarModalRetiro();
+                // Recargar lista de acopios del cliente actual (activeClienteId no seteado aqui, pero modal acopio es modal)
+                // Truco: podemos cerrar y reabrir o guardar el ID en alguna global si se necesita refrescar
+                // Por simplicidad cerramos el modal principal de acopios
+                cerrarModalAcopio();
+            } catch (e) {
+                alert(e.message);
+            }
+        }
+
+        async function finalizarAcopio(itemId) {
+            if (!confirm('¿Estás seguro de FINALIZAR este item? Se marcará todo el pendiente como retirado/ajustado.')) {
+                return;
+            }
+
+            try {
+                const res = await fetch(`/api/acopios/${itemId}/finalizar`, {
+                    method: 'POST'
+                });
+
+                if (!res.ok) {
+                    const text = await res.text();
+                    throw new Error(`Error ${res.status}: ${text}`);
+                }
+
+                alert('Item finalizado correctamente.');
+                cerrarModalAcopio();
+                // Idealmente recargar acopios, pero cerrar fuerza al usuario a reabrir y ver actualizado
+            } catch (e) {
+                console.error(e);
+                alert('Error al finalizar: ' + e.message);
+            }
+        }
+
+    </script>
+
+    <style>
+        .data-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .btn-sm {
+            padding: 6px 10px;
+            font-size: 0.8rem;
+            margin: 0 2px;
+        }
+
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+        }
+
+        .btn-success:hover {
+            filter: brightness(0.9);
+        }
+
+        .positive {
+            color: var(--success);
+            font-weight: bold;
+        }
+
+        .negative {
+            color: var(--danger);
+            font-weight: bold;
+        }
+
+        .text-danger {
+            color: var(--danger);
+        }
+
+        .text-success {
+            color: var(--success);
+        }
+
+        .badge-info {
+            background: #3b82f6;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+
+        .modal-large {
+            max-width: 800px;
+        }
+
+        .cuenta-resumen {
+            background: var(--bg-dark);
+            padding: 20px;
+            border-radius: var(--radius-md);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .saldo-box.deuda h2 {
+            color: var(--danger);
+        }
+
+        .saldo-box.ok h2 {
+            color: var(--success);
+        }
+
+        .cuenta-actions {
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .description-text {
+            color: var(--text-secondary);
+            margin-bottom: 15px;
+        }
+    </style>
+</body>
+
+</html>

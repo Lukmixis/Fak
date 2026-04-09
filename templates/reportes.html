@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes - CRM Ferronik</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Ferronik</h1>
+            <span class="subtitle">CRM</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/ventas">Ventas</a></li>
+            <li><a href="/compras">Compras</a></li>
+            <li><a href="/proveedores">Proveedores</a></li>
+            <li><a href="/gastos">Gastos</a></li>
+            <li><a href="/cajas">Cajas</a></li>
+            <li><a href="/productos">Inventario</a></li>
+            <li><a href="/clientes">Clientes</a></li>
+            <li><a href="/comisiones">Comisiones</a></li>
+            <li><a href="/presupuestos">Presupuestos</a></li>
+            <li><a href="/chequera">Chequera</a></li>
+            <li><a href="/reportes" class="active">Reportes</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>Reportes y Estadísticas</h2>
+        </header>
+
+        <section class="reportes-section">
+            <!-- Balance IVA -->
+            <div class="report-card">
+                <h3>🧾 Balance de IVA (MercadoLibre)</h3>
+                <!-- Filtros visuales duplicados aqui para que se entienda que afectan, o usamos los globales? 
+                      El usuario tiene filtros globales abajo en "Resumen Mensual". 
+                      Mejor movamos los filtros arriba para que afecten a todo o vinculemos este card a los de abajo.
+                      Por simplicidad, haré que este card reaccione a los cambios de los selectores existentes. -->
+                <div class="report-content" id="balanceIVA">
+                    <div class="loading">Cargando...</div>
+                </div>
+                <div style="margin-top:10px; font-size:0.8rem; color:var(--text-secondary); text-align:center;">
+                    *Cálculo estimativo basado en 21% general.
+                </div>
+            </div>
+
+            <!-- Resumen Mensual -->
+            <div class="report-card">
+                <h3>📅 Resumen Mensual (Local)</h3>
+                <div class="report-filters">
+                    <select id="mesReporte" onchange="cargarTodosLosReportes()">
+                        <option value="1">Enero</option>
+                        <option value="2">Febrero</option>
+                        <option value="3">Marzo</option>
+                        <option value="4">Abril</option>
+                        <option value="5">Mayo</option>
+                        <option value="6">Junio</option>
+                        <option value="7">Julio</option>
+                        <option value="8">Agosto</option>
+                        <option value="9">Septiembre</option>
+                        <option value="10">Octubre</option>
+                        <option value="11">Noviembre</option>
+                        <option value="12">Diciembre</option>
+                    </select>
+                    <select id="anioReporte" onchange="cargarTodosLosReportes()">
+                        <option value="2026">2026</option>
+                        <option value="2025">2025</option>
+                    </select>
+                </div>
+                <!-- ... -->
+
+                <div class="report-content" id="resumenMensual">
+                    <div class="loading">Cargando...</div>
+                </div>
+            </div>
+
+            <!-- Flujo de Caja -->
+            <div class="report-card full-width">
+                <h3>💰 Flujo de Caja</h3>
+                <div class="report-content" id="flujoCaja">
+                    <div class="loading">Cargando...</div>
+                </div>
+            </div>
+
+            <!-- Productos Más Vendidos -->
+            <div class="report-card">
+                <h3>🏆 Productos Más Vendidos</h3>
+                <div class="report-content" id="productosTop">
+                    <div class="loading">Cargando...</div>
+                </div>
+            </div>
+
+            <!-- Clientes con Acopio -->
+            <div class="report-card">
+                <h3>👥 Clientes con Acopio</h3>
+                <div class="report-content" id="clientesAcopio">
+                    <div class="loading">Cargando...</div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/static/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Setear mes actual
+            const mesActual = new Date().getMonth() + 1;
+            document.getElementById('mesReporte').value = mesActual;
+
+            cargarTodosLosReportes();
+            cargarFlujoCaja();
+            cargarProductosTop();
+            cargarClientesAcopio();
+        });
+
+        function cargarTodosLosReportes() {
+            cargarBalanceIVA();
+            cargarResumenMensual();
+        }
+
+        async function cargarBalanceIVA() {
+            const mes = document.getElementById('mesReporte').value;
+            const anio = document.getElementById('anioReporte').value;
+
+            try {
+                const response = await fetch(`/api/ml/reports/iva?mes=${mes}&anio=${anio}`);
+                if (!response.ok) throw new Error("Error API");
+                const data = await response.json();
+
+                const container = document.getElementById('balanceIVA');
+                container.innerHTML = `
+                    <div class="iva-grid">
+                        <div class="iva-item">
+                            <span class="label">IVA Débito (Ventas)</span>
+                            <span class="value">${formatMoney(data.iva_debito_total)}</span>
+                        </div>
+                        <div class="iva-item">
+                            <div style="display:flex; flex-direction:column;">
+                                <span class="label">IVA Crédito Total</span>
+                                <span style="font-size:0.75rem; color:var(--text-secondary)">Mercadería: ${formatMoney(data.desglose_credito.mercaderia)}</span>
+                                <span style="font-size:0.75rem; color:var(--text-secondary)">Servicios ML: ${formatMoney(data.desglose_credito.servicios_ml)}</span>
+                            </div>
+                            <span class="value negative">-${formatMoney(data.iva_credito_total)}</span>
+                        </div>
+                        <div class="iva-item saldo">
+                            <span class="label">${data.saldo_iva >= 0 ? 'IVA a Pagar' : 'IVA a Favor'}</span>
+                            <span class="value ${data.saldo_iva >= 0 ? 'warning' : 'positive'}">
+                                ${formatMoney(Math.abs(data.saldo_iva))}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                console.error(error);
+                document.getElementById('balanceIVA').innerHTML = '<div class="empty-state">Sin datos para este período</div>';
+            }
+        }
+
+        async function cargarResumenMensual() {
+            const mes = document.getElementById('mesReporte').value;
+            const anio = document.getElementById('anioReporte').value;
+
+            try {
+                const response = await fetch(`/api/reportes/resumen-mensual?mes=${mes}&anio=${anio}`);
+                const data = await response.json();
+
+                const container = document.getElementById('resumenMensual');
+                container.innerHTML = `
+                    <div class="resumen-grid">
+                        <div class="resumen-section">
+                            <h4>Ventas</h4>
+                            <div class="stat-row">
+                                <span>Cantidad:</span>
+                                <span>${data.ventas.cantidad}</span>
+                            </div>
+                            <div class="stat-row">
+                                <span>Total Bruto:</span>
+                                <span>${formatMoney(data.ventas.total_bruto)}</span>
+                            </div>
+                            <div class="stat-row">
+                                <span>Ganancia Bruta:</span>
+                                <span class="positive">${formatMoney(data.ventas.ganancia_bruta)}</span>
+                            </div>
+                        </div>
+                        <div class="resumen-section">
+                            <h4>Gastos</h4>
+                            <div class="stat-row">
+                                <span>Cantidad:</span>
+                                <span>${data.gastos.cantidad}</span>
+                            </div>
+                            <div class="stat-row">
+                                <span>Total:</span>
+                                <span class="negative">${formatMoney(data.gastos.total)}</span>
+                            </div>
+                        </div>
+                        <div class="resumen-section resultado">
+                            <h4>Resultado Neto</h4>
+                            <span class="${data.resultado_neto >= 0 ? 'positive' : 'negative'} big">
+                                ${formatMoney(data.resultado_neto)}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('resumenMensual').innerHTML = '<div class="empty-state">Sin datos</div>';
+            }
+        }
+
+        async function cargarFlujoCaja() {
+            try {
+                const response = await fetch('/api/reportes/flujo-caja');
+                const data = await response.json();
+
+                const container = document.getElementById('flujoCaja');
+                container.innerHTML = `
+                    <div class="flujo-resumen">
+                        <div class="flujo-item">
+                            <span>Ingresos</span>
+                            <span class="positive">${formatMoney(data.resumen.total_ingresos)}</span>
+                        </div>
+                        <div class="flujo-item">
+                            <span>Egresos</span>
+                            <span class="negative">${formatMoney(data.resumen.total_egresos)}</span>
+                        </div>
+                        <div class="flujo-item saldo">
+                            <span>Saldo</span>
+                            <span class="${data.resumen.saldo >= 0 ? 'positive' : 'negative'}">
+                                ${formatMoney(data.resumen.saldo)}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="flujo-movimientos">
+                        <h4>Últimos movimientos</h4>
+                        ${data.movimientos.slice(0, 10).map(m => `
+                            <div class="mov-row ${m.tipo}">
+                                <span class="mov-fecha">${formatDate(m.fecha)}</span>
+                                <span class="mov-concepto">${m.concepto}</span>
+                                <span class="mov-monto ${m.tipo === 'ingreso' ? 'positive' : 'negative'}">
+                                    ${m.tipo === 'ingreso' ? '+' : '-'}${formatMoney(m.monto)}
+                                </span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('flujoCaja').innerHTML = '<div class="empty-state">Sin datos</div>';
+            }
+        }
+
+        async function cargarProductosTop() {
+            try {
+                const response = await fetch('/api/reportes/productos-mas-vendidos?limite=5');
+                const productos = await response.json();
+
+                const container = document.getElementById('productosTop');
+                if (productos.length === 0) {
+                    container.innerHTML = '<div class="empty-state">Sin ventas registradas</div>';
+                    return;
+                }
+
+                container.innerHTML = `
+                    <div class="ranking-list">
+                        ${productos.map((p, i) => `
+                            <div class="ranking-item">
+                                <span class="ranking-pos">${i + 1}</span>
+                                <div class="ranking-info">
+                                    <span class="nombre">${p.nombre}</span>
+                                    <span class="detalle">${p.cantidad_vendida} vendidos - ${formatMoney(p.total_facturado)}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('productosTop').innerHTML = '<div class="empty-state">Sin datos</div>';
+            }
+        }
+
+        async function cargarClientesAcopio() {
+            try {
+                const response = await fetch('/api/reportes/clientes-con-acopio');
+                const data = await response.json();
+
+                const container = document.getElementById('clientesAcopio');
+                if (data.clientes.length === 0) {
+                    container.innerHTML = '<div class="empty-state">Sin acopios</div>';
+                    return;
+                }
+
+                container.innerHTML = `
+                    <div class="acopio-total">
+                        Total en acopios: <strong>${formatMoney(data.total_acopios)}</strong>
+                    </div>
+                    <div class="clientes-list">
+                        ${data.clientes.map(c => `
+                            <div class="cliente-row">
+                                <span>${c.nombre}</span>
+                                <span class="${c.saldo >= 0 ? 'positive' : 'negative'}">${formatMoney(c.saldo)}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            } catch (error) {
+                document.getElementById('clientesAcopio').innerHTML = '<div class="empty-state">Sin datos</div>';
+            }
+        }
+    </script>
+
+    <style>
+        .reportes-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .report-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            border: 1px solid var(--border);
+        }
+
+        .report-card.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .report-card h3 {
+            margin-bottom: 16px;
+            font-size: 1.1rem;
+        }
+
+        .report-filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .report-filters select {
+            padding: 8px 12px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+        }
+
+        .loading {
+            color: var(--text-muted);
+            text-align: center;
+            padding: 20px;
+        }
+
+        .empty-state {
+            color: var(--text-muted);
+            text-align: center;
+            padding: 20px;
+        }
+
+        /* IVA Grid */
+        .iva-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .iva-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px;
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+        }
+
+        .iva-item .label {
+            color: var(--text-secondary);
+        }
+
+        .iva-item .value {
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .iva-item.saldo {
+            border: 2px solid var(--border);
+        }
+
+        .iva-item.saldo .value {
+            font-size: 1.3rem;
+        }
+
+        /* Resumen Grid */
+        .resumen-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .resumen-section {
+            padding: 16px;
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+        }
+
+        .resumen-section h4 {
+            margin-bottom: 10px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+        }
+
+        .resumen-section.resultado {
+            text-align: center;
+        }
+
+        .resumen-section.resultado .big {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        /* Flujo */
+        .flujo-resumen {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .flujo-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding: 16px;
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .flujo-item span:first-child {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .flujo-item span:last-child {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .flujo-item.saldo span:last-child {
+            font-size: 1.4rem;
+        }
+
+        .flujo-movimientos h4 {
+            margin-bottom: 12px;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+
+        .mov-row {
+            display: flex;
+            gap: 12px;
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+        }
+
+        .mov-fecha {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            width: 100px;
+        }
+
+        .mov-concepto {
+            flex: 1;
+        }
+
+        .mov-monto {
+            font-weight: 600;
+        }
+
+        /* Rankings */
+        .ranking-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .ranking-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+        }
+
+        .ranking-pos {
+            width: 28px;
+            height: 28px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .ranking-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ranking-info .nombre {
+            font-weight: 500;
+        }
+
+        .ranking-info .detalle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        /* Acopios */
+        .acopio-total {
+            padding: 12px;
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+            margin-bottom: 12px;
+            text-align: center;
+        }
+
+        .clientes-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .cliente-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+        }
+
+        .positive {
+            color: var(--success);
+        }
+
+        .negative {
+            color: var(--danger);
+        }
+
+        .warning {
+            color: var(--warning);
+        }
+    </style>
+</body>
+
+</html>

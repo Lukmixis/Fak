@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cajas - CRM Ferronik</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Ferronik</h1>
+            <span class="subtitle">CRM</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/ventas">Ventas</a></li>
+            <li><a href="/compras">Compras</a></li>
+            <li><a href="/proveedores">Proveedores</a></li>
+            <li><a href="/gastos">Gastos</a></li>
+            <li><a href="/cajas" class="active">Cajas</a></li>
+            <li><a href="/productos">Inventario</a></li>
+            <li><a href="/clientes">Clientes</a></li>
+            <li><a href="/comisiones">Comisiones</a></li>
+            <li><a href="/presupuestos">Presupuestos</a></li>
+            <li><a href="/chequera">Chequera</a></li>
+            <li><a href="/reportes">Reportes</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>Control de Cajas</h2>
+            <button class="btn btn-outline" onclick="cargarSaldos()" title="Actualizar saldos">
+                🔄 Actualizar
+            </button>
+        </header>
+
+        <section class="cajas-section">
+            <!-- Grid de Cajas -->
+            <div class="cajas-grid">
+                <!-- Caja Efectivo -->
+                <div class="caja-card caja-efectivo">
+                    <div class="caja-icon">💵</div>
+                    <div class="caja-info">
+                        <span class="caja-label">Efectivo</span>
+                        <span class="caja-balance" id="saldo-efectivo">Cargando...</span>
+                    </div>
+                    <div class="caja-indicator"></div>
+                </div>
+
+                <!-- Banco Santander -->
+                <div class="caja-card caja-santander">
+                    <div class="caja-icon">🏦</div>
+                    <div class="caja-info">
+                        <span class="caja-label">Banco Santander</span>
+                        <span class="caja-balance" id="saldo-santander">Cargando...</span>
+                    </div>
+                    <div class="caja-indicator"></div>
+                </div>
+
+                <!-- Mercado Pago -->
+                <div class="caja-card caja-mercadopago">
+                    <div class="caja-icon">📱</div>
+                    <div class="caja-info">
+                        <span class="caja-label">Mercado Pago</span>
+                        <span class="caja-balance" id="saldo-mp">Cargando...</span>
+                    </div>
+                    <div class="caja-indicator"></div>
+                </div>
+
+                <!-- Cheques en Cartera -->
+                <div class="caja-card caja-cheques">
+                    <div class="caja-icon">📝</div>
+                    <div class="caja-info">
+                        <span class="caja-label">Cheques en Cartera</span>
+                        <span class="caja-balance" id="saldo-cheques">Cargando...</span>
+                    </div>
+                    <div class="caja-indicator"></div>
+                </div>
+            </div>
+
+            <!-- Resumen Total -->
+            <div class="total-card">
+                <div class="total-icon">💰</div>
+                <div class="total-info">
+                    <span class="total-label">TOTAL DISPONIBLE</span>
+                    <span class="total-balance" id="saldo-total">Cargando...</span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Detalle Movimientos -->
+    <div id="modalDetalleCaja" class="modal">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3 id="modalTituloCaja">Movimientos Recientes</h3>
+                <button class="close-btn" onclick="cerrarModalDetalle()">&times;</button>
+            </div>
+            <div id="modalCajaBody">
+                <!-- Tabla dinamica -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            cargarSaldos();
+
+            // Agregar listeners a las cajas
+            document.querySelector('.caja-efectivo').onclick = () => verDetalle('efectivo', 'Efectivo');
+            document.querySelector('.caja-santander').onclick = () => verDetalle('santander', 'Banco Santander');
+            document.querySelector('.caja-mercadopago').onclick = () => verDetalle('mercadopago', 'Mercado Pago');
+            document.querySelector('.caja-cheques').onclick = () => verDetalle('cheques', 'Cheques en Cartera');
+        });
+
+        async function verDetalle(caja, titulo) {
+            document.getElementById('modalTituloCaja').textContent = `Movimientos: ${titulo}`;
+            const body = document.getElementById('modalCajaBody');
+            body.innerHTML = '<p class="loading-text">Cargando movimientos...</p>';
+            document.getElementById('modalDetalleCaja').classList.add('active');
+
+            try {
+                const res = await fetch(`/api/cajas/movimientos/${caja}`);
+                if (!res.ok) throw new Error("Error al cargar movimientos");
+                const movimientos = await res.json();
+
+                if (movimientos.length === 0) {
+                    body.innerHTML = '<p class="empty-state">No hay movimientos recientes.</p>';
+                    return;
+                }
+
+                let html = `
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Descripción</th>
+                                <th>Monto</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                `;
+
+                movimientos.forEach(m => {
+                    const montoClass = m.tipo === 'ingreso' ? 'positive' : (m.tipo === 'egreso' ? 'negative' : '');
+                    const signo = m.tipo === 'ingreso' ? '+' : (m.tipo === 'egreso' ? '-' : '');
+
+                    html += `
+                        <tr>
+                            <td>${new Date(m.fecha).toLocaleDateString('es-AR')} ${new Date(m.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</td>
+                            <td>${m.descripcion}</td>
+                            <td class="${montoClass}">
+                                ${signo} ${formatMoney(m.monto)}
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                html += '</tbody></table>';
+                body.innerHTML = html;
+
+            } catch (e) {
+                console.error(e);
+                body.innerHTML = '<p class="error-text">Ocurrió un error al cargar los datos.</p>';
+            }
+        }
+
+        function cerrarModalDetalle() {
+            document.getElementById('modalDetalleCaja').classList.remove('active');
+        }
+
+        async function cargarSaldos() {
+            // Mostrar estado de carga
+            document.querySelectorAll('.caja-balance, .total-balance').forEach(el => {
+                el.textContent = 'Cargando...';
+                el.classList.add('loading');
+            });
+
+            try {
+                const res = await fetch('/api/cajas/resumen');
+                if (!res.ok) throw new Error("Error cargando saldos");
+                const data = await res.json();
+
+                const efectivo = data.efectivo || 0;
+                const santander = data.santander || 0;
+                const mercadoPago = data.mercado_pago || 0;
+                const cheques = data.cheques_cartera || 0;
+                const total = efectivo + santander + mercadoPago + cheques;
+
+                // Actualizar valores
+                animateValue('saldo-efectivo', efectivo);
+                animateValue('saldo-santander', santander);
+                animateValue('saldo-mp', mercadoPago);
+                animateValue('saldo-cheques', cheques);
+                animateValue('saldo-total', total);
+
+                // Quitar loading
+                document.querySelectorAll('.caja-balance, .total-balance').forEach(el => {
+                    el.classList.remove('loading');
+                });
+
+            } catch (error) {
+                console.error(error);
+                document.querySelectorAll('.caja-balance').forEach(el => {
+                    el.textContent = 'Error';
+                    el.classList.remove('loading');
+                    el.classList.add('error');
+                });
+            }
+        }
+
+        function animateValue(id, value) {
+            const el = document.getElementById(id);
+            el.textContent = formatMoney(value);
+
+            // Agregar clase según el valor
+            el.classList.remove('positive', 'negative');
+            if (value > 0) {
+                el.classList.add('positive');
+            } else if (value < 0) {
+                el.classList.add('negative');
+            }
+        }
+    </script>
+
+    <style>
+        /* Cajas Section */
+        .cajas-section {
+            display: flex;
+            flex-direction: column;
+            gap: 32px;
+        }
+
+        .cajas-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        /* Caja Card */
+        .caja-card {
+            background: var(--bg-card);
+            backdrop-filter: blur(10px);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            border: 1px solid var(--border);
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .caja-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .caja-card:hover {
+            transform: translateY(-6px);
+            box-shadow: var(--shadow-lg), var(--shadow-glow);
+            border-color: var(--border-glow);
+            cursor: pointer;
+        }
+
+        .caja-card:hover::before {
+            opacity: 1;
+        }
+
+        .caja-icon {
+            font-size: 2.5rem;
+            width: 70px;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-lg);
+            background: var(--bg-darker);
+            flex-shrink: 0;
+        }
+
+        .caja-info {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex: 1;
+        }
+
+        .caja-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .caja-balance {
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            letter-spacing: -0.5px;
+        }
+
+        .caja-balance.loading {
+            opacity: 0.5;
+            animation: pulse 1.5s infinite;
+        }
+
+        .caja-balance.error {
+            color: var(--danger) !important;
+        }
+
+        .caja-balance.positive {
+            color: var(--success);
+        }
+
+        .caja-balance.negative {
+            color: var(--danger);
+        }
+
+        /* Colores por tipo de caja */
+        .caja-efectivo::before {
+            background: linear-gradient(90deg, #22c55e, #16a34a);
+        }
+
+        .caja-efectivo .caja-icon {
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(22, 163, 74, 0.1) 100%);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .caja-santander::before {
+            background: linear-gradient(90deg, #ef4444, #dc2626);
+        }
+
+        .caja-santander .caja-icon {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.1) 100%);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+
+        .caja-mercadopago::before {
+            background: linear-gradient(90deg, #3b82f6, #2563eb);
+        }
+
+        .caja-mercadopago .caja-icon {
+            background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(37, 99, 235, 0.1) 100%);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+        }
+
+        .caja-cheques::before {
+            background: linear-gradient(90deg, #f59e0b, #d97706);
+        }
+
+        .caja-cheques .caja-icon {
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(217, 119, 6, 0.1) 100%);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        /* Total Card */
+        .total-card {
+            background: linear-gradient(135deg,
+                    rgba(14, 165, 233, 0.15) 0%,
+                    rgba(6, 182, 212, 0.1) 100%);
+            backdrop-filter: blur(10px);
+            border-radius: var(--radius-xl);
+            padding: 36px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            border: 2px solid var(--border-glow);
+            box-shadow: var(--shadow-glow-accent);
+        }
+
+        .total-icon {
+            font-size: 3.5rem;
+            width: 90px;
+            height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-xl);
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            box-shadow: 0 8px 24px rgba(14, 165, 233, 0.4);
+        }
+
+        .total-info {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .total-label {
+            font-size: 1rem;
+            color: var(--text-secondary);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .total-balance {
+            font-size: 2.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--text-accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: -1px;
+        }
+
+        .total-balance.loading {
+            opacity: 0.5;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 0.5;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .cajas-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .total-card {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .total-balance {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</body>
+
+</html>

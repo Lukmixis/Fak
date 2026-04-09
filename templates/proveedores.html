@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proveedores - CRM Ferronik</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Ferronik</h1>
+            <span class="subtitle">CRM</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/ventas">Ventas</a></li>
+            <li><a href="/compras">Compras</a></li>
+            <li><a href="/proveedores" class="active">Proveedores</a></li>
+            <li><a href="/gastos">Gastos</a></li>
+            <li><a href="/cajas">Cajas</a></li>
+            <li><a href="/productos">Inventario</a></li>
+            <li><a href="/clientes">Clientes</a></li>
+            <li><a href="/comisiones">Comisiones</a></li>
+            <li><a href="/presupuestos">Presupuestos</a></li>
+            <li><a href="/chequera">Chequera</a></li>
+            <li><a href="/reportes">Reportes</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>Gestión de Proveedores</h2>
+            <div class="actions">
+                <button class="btn btn-outline" onclick="recalcularTodosSaldos()"
+                    title="Recalcular saldos basados en compras existentes">
+                    🔄 Recalcular Saldos
+                </button>
+                <button class="btn btn-primary" onclick="abrirModalProveedor()">
+                    + Nuevo Proveedor
+                </button>
+            </div>
+        </header>
+
+        <section class="proveedores-section">
+            <div class="filters-card">
+                <div class="filter-group">
+                    <label>Estado</label>
+                    <select id="filtroActivo" onchange="cargarProveedores()">
+                        <option value="true">Activos</option>
+                        <option value="">Todos</option>
+                        <option value="false">Inactivos</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Buscar</label>
+                    <input type="text" id="filtroBusqueda" placeholder="CUIT, nombre o rubro..."
+                        oninput="filtrarTabla()">
+                </div>
+            </div>
+
+            <div class="card">
+                <table class="data-table" id="tablaProveedores">
+                    <thead>
+                        <tr>
+                            <th>CUIT/DNI</th>
+                            <th>Razón Social</th>
+                            <th>Rubro</th>
+                            <th>CC</th>
+                            <th>Saldo</th>
+                            <th>Contacto</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaProveedoresBody">
+                        <tr>
+                            <td colspan="7" class="loading">Cargando proveedores...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card totals-card" id="totalesProveedores"></div>
+        </section>
+    </main>
+
+    <!-- Modal Proveedor -->
+    <div class="modal" id="modalProveedor">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="tituloModalProveedor">Nuevo Proveedor</h3>
+                <button class="btn-close" onclick="cerrarModal()">&times;</button>
+            </div>
+            <form id="formProveedor" onsubmit="guardarProveedor(event)">
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>CUIT/DNI *</label>
+                        <input type="text" id="cuitDni" required placeholder="20-12345678-9">
+                    </div>
+                    <div class="form-group">
+                        <label>Razón Social / Nombre *</label>
+                        <input type="text" id="razonSocial" required>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Rubro</label>
+                        <input type="text" id="rubro" placeholder="Ej: Hierros, Ferretería...">
+                    </div>
+                    <div class="form-group">
+                        <label>Teléfono</label>
+                        <input type="text" id="telefono">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="email">
+                    </div>
+                    <div class="form-group">
+                        <label>Dirección</label>
+                        <input type="text" id="direccion">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="tieneCC">
+                        Tiene Cuenta Corriente
+                    </label>
+                    <small class="hint">Si tiene CC, los saldos se cargan en la cuenta. Si no, se suman a facturas
+                        impagas.</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea id="observaciones" rows="2"></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Historial -->
+    <div class="modal" id="modalHistorial">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h3 id="tituloModalHistorial">Historial de Compras</h3>
+                <button class="btn-close" onclick="cerrarModalHistorial()">&times;</button>
+            </div>
+            <div id="contenidoHistorial" class="modal-body">
+                <!-- Contenido dinámico -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pago -->
+    <div class="modal" id="modalPago">
+        <div class="modal-content modal-sm">
+            <div class="modal-header">
+                <h3 id="tituloModalPago">Registrar Pago</h3>
+                <button class="btn-close" onclick="cerrarModalPago()">&times;</button>
+            </div>
+            <form id="formPago" onsubmit="guardarPago(event)">
+                <input type="hidden" id="pagoProveedorId">
+                <div class="form-group">
+                    <label>Saldo Actual</label>
+                    <div class="saldo-display" id="saldoActualPago">$0,00</div>
+                </div>
+                <div class="form-group">
+                    <label>Tipo de Movimiento</label>
+                    <select id="pagoTipoMovimiento" onchange="actualizarTipoMovimientoUI()">
+                        <option value="pago">💸 Pago (Reduce deuda)</option>
+                        <option value="deuda">📥 Cargar Deuda</option>
+                    </select>
+                </div>
+                <div class="form-group" id="grupoMetodoPago">
+                    <label>Metodo de Pago</label>
+                    <select id="pagoMetodo" onchange="actualizarPagoProveedorUI()">
+                        <option value="efectivo">💵 Efectivo</option>
+                        <option value="transferencia">🏦 Transferencia</option>
+                        <option value="cheque">📝 Cheque</option>
+                        <option value="mercadopago">📱 MercadoPago</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="grupoOrigenFondos" style="display: none;">
+                    <label>Origen de Fondos</label>
+                    <select id="pagoDestinoCaja">
+                        <option value="santander">Banco Santander</option>
+                        <option value="mercadopago">Mercado Pago</option>
+                        <option value="caja_efectivo">Caja Efectivo</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label id="labelMontoPago">Monto a Pagar *</label>
+                    <input type="number" id="montoPago" step="0.01" min="0.01" required placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <input type="text" id="observacionesPago" placeholder="Ej: Transferencia bancaria / Deuda antigua">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModalPago()">Cancelar</button>
+                    <button type="submit" class="btn btn-success" id="btnSubmitPago">Registrar Pago</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let proveedoresData = [];
+        let editingProveedorId = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            cargarProveedores();
+        });
+
+        function formatMoney(amount) {
+            return '$' + (amount || 0).toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        async function cargarProveedores() {
+            const tbody = document.getElementById('tablaProveedoresBody');
+            const activo = document.getElementById('filtroActivo').value;
+
+            try {
+                let url = '/api/proveedores/';
+                if (activo) {
+                    url += `?activo=${activo}`;
+                }
+
+                const response = await fetch(url);
+                proveedoresData = await response.json();
+                mostrarProveedores(proveedoresData);
+                mostrarTotales(proveedoresData);
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="7" class="error">Error cargando datos</td></tr>`;
+            }
+        }
+
+        function mostrarProveedores(proveedores) {
+            const tbody = document.getElementById('tablaProveedoresBody');
+
+            if (proveedores.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty">No hay proveedores</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = proveedores.map(p => {
+                const saldo = p.tiene_cc ? p.saldo_cc : p.saldo_facturas_impagas;
+                const saldoClass = saldo > 0 ? 'negative' : (saldo < 0 ? 'positive' : '');
+                const tipoSaldo = p.tiene_cc ? 'CC' : 'Fact. Impagas';
+
+                return `
+                <tr class="${!p.activo ? 'inactive-row' : ''}">
+                    <td><code>${p.cuit_dni}</code></td>
+                    <td><strong>${p.razon_social}</strong></td>
+                    <td>${p.rubro || '-'}</td>
+                    <td>${p.tiene_cc ? '<span class="badge badge-info">Sí</span>' : '<span class="badge">No</span>'}</td>
+                    <td class="${saldoClass}">
+                        ${formatMoney(saldo)}
+                        <small>(${tipoSaldo})</small>
+                    </td>
+                    <td>
+                        ${p.telefono ? `📞 ${p.telefono}` : ''}
+                        ${p.email ? `<br>✉️ ${p.email}` : ''}
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn-icon btn-edit" onclick="editarProveedor(${p.id})" title="Editar">✏️</button>
+                            <button class="btn-icon btn-detail" onclick="verHistorial(${p.id})" title="Historial">📋</button>
+                            ${p.tiene_cc ? `<button class="btn-icon btn-pago" onclick="abrirModalPago(${p.id}, '${p.razon_social.replace(/'/g, "\\\'")}', ${p.saldo_cc})" title="Registrar Pago">💸</button>` : ''}
+                            ${p.activo ?
+                        `<button class="btn-icon btn-delete" onclick="desactivarProveedor(${p.id})" title="Desactivar">🚫</button>` :
+                        `<button class="btn-icon btn-success" onclick="activarProveedor(${p.id})" title="Activar">✅</button>`
+                    }
+                            <button class="btn-icon btn-danger" onclick="eliminarProveedorPermanente(${p.id}, '${p.razon_social.replace(/'/g, "\\'")}')" title="Eliminar Permanentemente">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function mostrarTotales(proveedores) {
+            const container = document.getElementById('totalesProveedores');
+            const totalCC = proveedores.filter(p => p.tiene_cc).reduce((sum, p) => sum + p.saldo_cc, 0);
+            const totalFacturas = proveedores.filter(p => !p.tiene_cc).reduce((sum, p) => sum + p.saldo_facturas_impagas, 0);
+            const totalActivos = proveedores.filter(p => p.activo).length;
+
+            container.innerHTML = `
+                <div class="total-item"><span>Proveedores Activos:</span><span>${totalActivos}</span></div>
+                <div class="total-item"><span>Total Saldo CC:</span><span class="${totalCC > 0 ? 'negative' : ''}">${formatMoney(totalCC)}</span></div>
+                <div class="total-item"><span>Total Facturas Impagas:</span><span class="${totalFacturas > 0 ? 'negative' : ''}">${formatMoney(totalFacturas)}</span></div>
+                <div class="total-item highlight"><span>Deuda Total:</span><span class="${(totalCC + totalFacturas) > 0 ? 'negative' : ''}">${formatMoney(totalCC + totalFacturas)}</span></div>
+            `;
+        }
+
+        function filtrarTabla() {
+            const busqueda = document.getElementById('filtroBusqueda').value.toLowerCase();
+            const filtrados = proveedoresData.filter(p =>
+                p.cuit_dni.toLowerCase().includes(busqueda) ||
+                p.razon_social.toLowerCase().includes(busqueda) ||
+                (p.rubro && p.rubro.toLowerCase().includes(busqueda))
+            );
+            mostrarProveedores(filtrados);
+        }
+
+        // --- Modal Proveedor ---
+        function abrirModalProveedor() {
+            editingProveedorId = null;
+            document.getElementById('tituloModalProveedor').textContent = 'Nuevo Proveedor';
+            document.getElementById('formProveedor').reset();
+            document.getElementById('cuitDni').disabled = false;
+            document.getElementById('modalProveedor').classList.add('active');
+        }
+
+        function cerrarModal() {
+            document.getElementById('modalProveedor').classList.remove('active');
+            editingProveedorId = null;
+        }
+
+        async function editarProveedor(id) {
+            try {
+                const response = await fetch(`/api/proveedores/${id}`);
+                const proveedor = await response.json();
+
+                editingProveedorId = id;
+                document.getElementById('tituloModalProveedor').textContent = `Editar: ${proveedor.razon_social}`;
+                document.getElementById('cuitDni').value = proveedor.cuit_dni;
+                document.getElementById('cuitDni').disabled = true; // No editar CUIT
+                document.getElementById('razonSocial').value = proveedor.razon_social;
+                document.getElementById('rubro').value = proveedor.rubro || '';
+                document.getElementById('telefono').value = proveedor.telefono || '';
+                document.getElementById('email').value = proveedor.email || '';
+                document.getElementById('direccion').value = proveedor.direccion || '';
+                document.getElementById('tieneCC').checked = proveedor.tiene_cc;
+                document.getElementById('observaciones').value = proveedor.observaciones || '';
+
+                document.getElementById('modalProveedor').classList.add('active');
+            } catch (error) {
+                alert('Error cargando proveedor');
+            }
+        }
+
+        async function guardarProveedor(event) {
+            event.preventDefault();
+
+            const data = {
+                cuit_dni: document.getElementById('cuitDni').value.trim(),
+                razon_social: document.getElementById('razonSocial').value.trim(),
+                rubro: document.getElementById('rubro').value.trim() || null,
+                tiene_cc: document.getElementById('tieneCC').checked,
+                telefono: document.getElementById('telefono').value.trim() || null,
+                email: document.getElementById('email').value.trim() || null,
+                direccion: document.getElementById('direccion').value.trim() || null,
+                observaciones: document.getElementById('observaciones').value.trim() || null
+            };
+
+            try {
+                const url = editingProveedorId ? `/api/proveedores/${editingProveedorId}` : '/api/proveedores/';
+                const method = editingProveedorId ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Error al guardar');
+                }
+
+                alert(editingProveedorId ? 'Proveedor actualizado' : 'Proveedor creado');
+                cerrarModal();
+                cargarProveedores();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function desactivarProveedor(id) {
+            if (!confirm('¿Desactivar este proveedor?')) return;
+
+            try {
+                const response = await fetch(`/api/proveedores/${id}`, { method: 'DELETE' });
+                if (!response.ok) throw new Error('Error');
+                cargarProveedores();
+            } catch (error) {
+                alert('Error al desactivar');
+            }
+        }
+
+        async function activarProveedor(id) {
+            try {
+                const response = await fetch(`/api/proveedores/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ activo: true })
+                });
+                if (!response.ok) throw new Error('Error');
+                cargarProveedores();
+            } catch (error) {
+                alert('Error al activar');
+            }
+        }
+
+        // --- Modal Historial ---
+        async function verHistorial(id) {
+            const container = document.getElementById('contenidoHistorial');
+            container.innerHTML = '<p>Cargando...</p>';
+            document.getElementById('modalHistorial').classList.add('active');
+
+            try {
+                // CHANGED: Use new endpoint for full history
+                const response = await fetch(`/api/proveedores/${id}/movimientos-cc`);
+                if (!response.ok) throw new Error('Error al cargar movimientos');
+
+                const data = await response.json();
+
+                document.getElementById('tituloModalHistorial').textContent = `Historial: ${data.proveedor_nombre}`;
+
+                if (data.movimientos.length === 0) {
+                    container.innerHTML = '<p class="empty">No hay movimientos registrados</p>';
+                    return;
+                }
+
+                container.innerHTML = `
+                    <div class="data-card" style="margin-bottom: 20px; box-shadow: none; border: 1px solid var(--border);">
+                        <div class="total-item">
+                           <span>Saldo Actual (Deuda)</span>
+                           <h2 class="${data.saldo_actual > 0 ? 'negative' : (data.saldo_actual < 0 ? 'positive' : '')}">${formatMoney(data.saldo_actual)}</h2>
+                        </div>
+                    </div>
+
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Fecha</th>
+                                <th>Descripción</th>
+                                <th>Debe <small>(Compra)</small></th>
+                                <th>Haber <small>(Pago)</small></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${data.movimientos.map(m => `
+                                <tr>
+                                    <td>${new Date(m.fecha).toLocaleDateString('es-AR')} ${new Date(m.fecha).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</td>
+                                    <td>${m.descripcion}</td>
+                                    <td class="negative">${m.tipo === 'debe' ? formatMoney(m.monto) : '-'}</td>
+                                    <td class="positive">${m.tipo === 'haber' ? formatMoney(m.monto) : '-'}</td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                `;
+            } catch (error) {
+                console.error(error);
+                container.innerHTML = '<p class="error">Error cargando historial</p>';
+            }
+        }
+
+        function cerrarModalHistorial() {
+            document.getElementById('modalHistorial').classList.remove('active');
+        }
+
+        // --- Modal Pago ---
+        function actualizarPagoProveedorUI() {
+            const metodo = document.getElementById('pagoMetodo').value;
+            const grupoOrigen = document.getElementById('grupoOrigenFondos');
+
+            if (metodo === 'transferencia') {
+                grupoOrigen.style.display = 'block';
+            } else {
+                grupoOrigen.style.display = 'none';
+            }
+        }
+
+        function actualizarTipoMovimientoUI() {
+            const tipo = document.getElementById('pagoTipoMovimiento').value;
+            const grupoMetodo = document.getElementById('grupoMetodoPago');
+            const grupoOrigen = document.getElementById('grupoOrigenFondos');
+            const label = document.getElementById('labelMontoPago');
+            const btn = document.getElementById('btnSubmitPago');
+            const titulo = document.getElementById('tituloModalPago');
+            const nombre = titulo.textContent.replace(/^(Pago a|Cargar Deuda a): /, '');
+
+            if (tipo === 'deuda') {
+                grupoMetodo.style.display = 'none';
+                grupoOrigen.style.display = 'none';
+                label.textContent = 'Monto de Deuda *';
+                btn.textContent = 'Registrar Deuda';
+                btn.className = 'btn btn-danger';
+                titulo.textContent = `Cargar Deuda a: ${nombre}`;
+            } else {
+                grupoMetodo.style.display = 'block';
+                label.textContent = 'Monto a Pagar *';
+                btn.textContent = 'Registrar Pago';
+                btn.className = 'btn btn-success';
+                titulo.textContent = `Pago a: ${nombre}`;
+                actualizarPagoProveedorUI();
+            }
+        }
+
+        function abrirModalPago(id, nombre, saldoActual) {
+            document.getElementById('pagoProveedorId').value = id;
+            document.getElementById('tituloModalPago').textContent = `Pago a: ${nombre}`;
+            document.getElementById('saldoActualPago').textContent = formatMoney(saldoActual);
+            document.getElementById('montoPago').value = '';
+            document.getElementById('observacionesPago').value = '';
+            // Reset defaults
+            document.getElementById('pagoTipoMovimiento').value = 'pago';
+            document.getElementById('pagoMetodo').value = 'efectivo';
+            document.getElementById('grupoMetodoPago').style.display = 'block';
+            document.getElementById('labelMontoPago').textContent = 'Monto a Pagar *';
+            document.getElementById('btnSubmitPago').textContent = 'Registrar Pago';
+            document.getElementById('btnSubmitPago').className = 'btn btn-success';
+            actualizarPagoProveedorUI();
+
+            document.getElementById('modalPago').classList.add('active');
+        }
+
+        function cerrarModalPago() {
+            document.getElementById('modalPago').classList.remove('active');
+        }
+
+        async function guardarPago(event) {
+            event.preventDefault();
+
+            const proveedorId = document.getElementById('pagoProveedorId').value;
+            const monto = parseFloat(document.getElementById('montoPago').value);
+            const observaciones = document.getElementById('observacionesPago').value.trim();
+            const tipoMovimiento = document.getElementById('pagoTipoMovimiento').value;
+
+            if (monto <= 0) {
+                alert('El monto debe ser mayor a 0');
+                return;
+            }
+
+            const metodo = document.getElementById('pagoMetodo').value;
+            const data = {
+                monto: monto,
+                observaciones: observaciones,
+                tipo_movimiento: tipoMovimiento,
+                metodo_pago: tipoMovimiento === 'pago' ? (metodo === 'mercadopago' ? 'mercadopago' : metodo) : null,
+                destino_caja: (tipoMovimiento === 'pago' && metodo === 'transferencia') ? document.getElementById('pagoDestinoCaja').value : null
+            };
+
+            try {
+                const response = await fetch(`/api/proveedores/${proveedorId}/pago`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Error al registrar');
+                }
+
+                const accion = tipoMovimiento === 'deuda' ? 'Deuda registrada' : 'Pago registrado';
+                alert(`${accion} correctamente`);
+                cerrarModalPago();
+                cargarProveedores();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // --- Recalcular Saldos ---
+        async function recalcularTodosSaldos() {
+            if (!confirm('¿Recalcular los saldos de TODOS los proveedores basándose en las compras existentes?\n\nEsto corregirá inconsistencias donde el saldo no coincide con las compras registradas.')) return;
+
+            try {
+                const response = await fetch('/api/proveedores/recalcular-todos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Error al recalcular');
+                }
+
+                const result = await response.json();
+
+                if (result.proveedores_modificados > 0) {
+                    let mensaje = `✅ Saldos recalculados.\n\nProveedores modificados: ${result.proveedores_modificados}\n\n`;
+                    result.detalles.forEach(d => {
+                        mensaje += `• ${d.proveedor}: $${d.saldo_anterior.toLocaleString()} → $${d.saldo_nuevo.toLocaleString()}\n`;
+                    });
+                    alert(mensaje);
+                } else {
+                    alert('✅ Todos los saldos ya estaban correctos. No se realizaron cambios.');
+                }
+
+                cargarProveedores();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // --- Eliminar Proveedor Permanente ---
+        async function eliminarProveedorPermanente(id, nombre) {
+            const pin = prompt(`⚠️ ELIMINAR PERMANENTEMENTE: ${nombre}\n\nEsta acción NO se puede deshacer.\nIngrese el código de confirmación:`);
+
+            if (pin === null) return; // Canceló
+
+            if (!pin.trim()) {
+                alert('Debe ingresar el código de confirmación');
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/proveedores/${id}/permanente`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ pin: pin.trim() })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Error al eliminar');
+                }
+
+                alert(`✅ Proveedor "${nombre}" eliminado permanentemente`);
+                cargarProveedores();
+            } catch (error) {
+                alert('❌ Error: ' + error.message);
+            }
+        }
+    </script>
+
+    <style>
+        /* Proveedores specific styles */
+        .proveedores-section {
+            padding: 20px;
+        }
+
+        .filters-card {
+            display: flex;
+            gap: 20px;
+            padding: 15px 20px;
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            margin-bottom: 20px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .filter-group label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .filter-group input,
+        .filter-group select {
+            padding: 8px 12px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+        }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+        }
+
+        .hint {
+            display: block;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        .badge {
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            background: var(--bg-dark);
+        }
+
+        .badge-info {
+            background: var(--primary);
+            color: white;
+        }
+
+        .inactive-row {
+            opacity: 0.5;
+        }
+
+        .negative {
+            color: var(--danger);
+        }
+
+        .positive {
+            color: var(--success);
+        }
+
+        .btn-success {
+            color: var(--success);
+        }
+
+        code {
+            background: var(--bg-dark);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+
+        .modal-lg {
+            max-width: 800px;
+        }
+
+        .totals-card {
+            display: flex;
+            gap: 30px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .total-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .total-item span:first-child {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+
+        .total-item span:last-child {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .total-item.highlight span:last-child {
+            font-size: 1.4rem;
+            color: var(--primary);
+        }
+
+        .modal-sm {
+            max-width: 400px;
+        }
+
+        .saldo-display {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--danger);
+            padding: 10px;
+            background: rgba(239, 68, 68, 0.1);
+            border-radius: var(--radius-md);
+            text-align: center;
+        }
+
+        .btn-pay {
+            color: #22c55e;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #16a34a;
+        }
+
+        .btn-danger {
+            color: #ef4444;
+        }
+
+        .btn-danger:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+    </style>
+</body>
+
+</html>

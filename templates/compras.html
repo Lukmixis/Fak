@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Compras - CRM Ferronik</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Ferronik</h1>
+            <span class="subtitle">CRM</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/ventas">Ventas</a></li>
+            <li><a href="/compras" class="active">Compras</a></li>
+            <li><a href="/proveedores">Proveedores</a></li>
+            <li><a href="/gastos">Gastos</a></li>
+            <li><a href="/cajas">Cajas</a></li>
+            <li><a href="/productos">Inventario</a></li>
+            <li><a href="/clientes">Clientes</a></li>
+            <li><a href="/comisiones">Comisiones</a></li>
+            <li><a href="/presupuestos">Presupuestos</a></li>
+            <li><a href="/chequera">Chequera</a></li>
+            <li><a href="/reportes">Reportes</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>Gestión de Compras</h2>
+            <div class="actions">
+                <button class="btn btn-primary" onclick="abrirModalCompra()">
+                    + Nueva Compra
+                </button>
+            </div>
+        </header>
+
+        <section class="compras-section">
+            <div class="filters-card">
+                <div class="filter-group">
+                    <label>Tipo</label>
+                    <select id="filtroTipo" onchange="filtrarCompras()">
+                        <option value="">Todas</option>
+                        <option value="c1">C1 (Con IVA)</option>
+                        <option value="c2">C2 (Sin IVA)</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Desde</label>
+                    <input type="date" id="filtroDesde" onchange="filtrarCompras()">
+                </div>
+                <div class="filter-group">
+                    <label>Hasta</label>
+                    <input type="date" id="filtroHasta" onchange="filtrarCompras()">
+                </div>
+            </div>
+
+            <div class="data-card">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Fecha</th>
+                            <th>Tipo</th>
+                            <th>Proveedor</th>
+                            <th>Plazo</th>
+                            <th>Neto</th>
+                            <th>IVA</th>
+                            <th>Retención</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tablaCompras">
+                        <tr>
+                            <td colspan="10" class="empty-state">Cargando compras...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="totals-card" id="totalesCompras">
+                <!-- Dinámico -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Nueva Compra -->
+    <div id="modalCompra" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3 id="tituloModalCompra">Nueva Compra</h3>
+                <button class="close-btn" onclick="cerrarModal()">&times;</button>
+            </div>
+            <form id="formCompra" onsubmit="guardarCompra(event)">
+
+                <div class="form-grid-header">
+                    <div class="form-group">
+                        <label>Tipo de Compra</label>
+                        <select id="tipoCompra" onchange="actualizarFormularioCompra()">
+                            <option value="c1">C1 - Con IVA</option>
+                            <option value="c2">C2 - Sin IVA</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Proveedor</label>
+                        <select id="proveedorCompra" required>
+                            <option value="">Seleccionar proveedor...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Plazo de Pago</label>
+                        <div class="plazo-toggle">
+                            <label class="toggle-label">
+                                <input type="checkbox" id="tienePlazo" onchange="togglePlazo()">
+                                <span>Tiene plazo</span>
+                            </label>
+                            <input type="number" id="diasPlazo" min="1" placeholder="Días" disabled
+                                style="width: 80px; margin-left: 10px;">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="items-section">
+                    <div class="items-header-row">
+                        <label style="flex: 3;">Producto</label>
+                        <label style="flex: 1;">Unidad</label>
+                        <label style="flex: 1;">Cant.</label>
+                        <label style="flex: 1;">Costo Unit.</label>
+                        <label style="flex: 1; text-align: right;">Subtotal</label>
+                        <label style="width: 30px;"></label>
+                    </div>
+                    <div id="itemsContainer"></div>
+                    <button type="button" class="btn btn-secondary btn-sm btn-add-item" onclick="agregarItem()">+
+                        Agregar Item</button>
+                </div>
+
+                <div id="camposC1" class="c1-fields card-subpanel">
+                    <h4>Retenciones (Solo C1)</h4>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label>Retención IIBB %</label>
+                            <input type="number" id="porcentajeRetencionIIBB" step="0.01" min="0" max="100" value="0"
+                                onchange="calcularTotalCompra()">
+                        </div>
+                        <div class="form-group">
+                            <label>Retención IVA %</label>
+                            <input type="number" id="porcentajeRetencionIVA" step="0.01" min="0" max="100" value="0"
+                                onchange="calcularTotalCompra()">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="preview-calculo" id="previewCalculo"></div>
+
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea id="observacionesCompra" rows="2"></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Guardar Compra</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Detalle Compra -->
+    <div id="modalDetalle" class="modal">
+        <div class="modal-content modal-large">
+            <div class="modal-header">
+                <h3>Detalle de Compra</h3>
+                <button class="close-btn" onclick="cerrarModalDetalle()">&times;</button>
+            </div>
+            <div id="detalleCompra" class="invoice-box"></div>
+            <div class="modal-footer">
+                <button class="btn btn-outline" onclick="cerrarModalDetalle()">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Pagar Compra -->
+    <div id="modalPagarCompra" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Registrar Pago de Factura</h3>
+                <button class="close-btn" onclick="cerrarModalPagarCompra()">&times;</button>
+            </div>
+            <form onsubmit="guardarPagoCompra(event)">
+                <input type="hidden" id="pagarCompraId">
+                <p>Monto a Pagar: <strong id="pagarCompraMonto">$0.00</strong></p>
+
+                <div class="form-group">
+                    <label>Metodo de Pago</label>
+                    <select id="pagarMetodo" onchange="actualizarPagoCompraUI()">
+                        <option value="efectivo">💵 Efectivo</option>
+                        <option value="transferencia">🏦 Transferencia</option>
+                        <option value="cheque">📝 Cheque</option>
+                        <option value="mercadopago">📱 MercadoPago</option>
+                    </select>
+                </div>
+
+                <div class="form-group" id="grupoOrigenCompra" style="display: none;">
+                    <label>Origen de Fondos</label>
+                    <select id="pagarDestinoCaja">
+                        <option value="santander">Banco Santander</option>
+                        <option value="mercadopago">Mercado Pago</option>
+                        <option value="caja_efectivo">Caja Efectivo</option>
+                    </select>
+                </div>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" onclick="cerrarModalPagarCompra()">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Confirmar Pago</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        let itemCount = 0;
+        let productosData = [];
+        let proveedoresData = [];
+        let editingCompraId = null;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await cargarProveedoresCompra();
+            await cargarProductosParaItems();
+            await cargarCompras();
+        });
+
+        async function cargarProveedoresCompra() {
+            try {
+                const response = await fetch('/api/proveedores/?activo=true');
+                proveedoresData = await response.json();
+                const select = document.getElementById('proveedorCompra');
+                select.innerHTML = '<option value="">Seleccionar proveedor...</option>' +
+                    proveedoresData.map(p =>
+                        `<option value="${p.id}" data-nombre="${p.razon_social}">${p.razon_social} (${p.cuit_dni})</option>`
+                    ).join('');
+            } catch (error) {
+                console.error('Error cargando proveedores:', error);
+            }
+        }
+
+        // --- Utilidades ---
+        function formatMoney(amount) {
+            return new Intl.NumberFormat('es-AR', {
+                style: 'currency',
+                currency: 'ARS',
+                minimumFractionDigits: 2
+            }).format(amount || 0);
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            const date = new Date(dateString);
+            return date.toLocaleDateString('es-AR', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        }
+
+        function formatTipoCompra(tipo) {
+            return tipo === 'c1' ? '🧾 C1' : '💵 C2';
+        }
+
+        // --- Cargar Datos ---
+        async function cargarProductosParaItems() {
+            try {
+                const response = await fetch('/api/productos');
+                productosData = await response.json();
+            } catch (error) { console.log('Error cargando productos'); }
+        }
+
+        async function cargarCompras() {
+            try {
+                let url = '/api/compras?limit=50';
+                const tipo = document.getElementById('filtroTipo').value;
+                const desde = document.getElementById('filtroDesde').value;
+                const hasta = document.getElementById('filtroHasta').value;
+
+                if (tipo) url += `&tipo=${tipo}`;
+                if (desde) url += `&desde=${desde}`;
+                if (hasta) url += `&hasta=${hasta}`;
+
+                const response = await fetch(url);
+                const compras = await response.json();
+                mostrarCompras(compras);
+                mostrarTotales(compras);
+            } catch (error) {
+                console.error('Error cargando compras:', error);
+                document.getElementById('tablaCompras').innerHTML = '<tr><td colspan="10" class="error-state">Error cargando datos</td></tr>';
+            }
+        }
+
+        function mostrarCompras(compras) {
+            const tbody = document.getElementById('tablaCompras');
+
+            if (!compras || compras.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="11" class="empty-state">No hay compras registradas</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = compras.map(c => {
+                // Determinar si debe mostrar estado de pago (solo si NO es CC)
+                const mostrarEstadoPago = !c.proveedor_tiene_cc;
+                const esPagada = c.pagada;
+
+                return `
+                <tr class="${esPagada && mostrarEstadoPago ? 'row-pagada' : ''}">
+                    <td>#${c.id}</td>
+                    <td>${formatDate(c.fecha)}</td>
+                    <td>${formatTipoCompra(c.tipo_compra)}</td>
+                    <td>${c.proveedor || '-'}</td>
+                    <td>${c.tiene_plazo ? c.dias_plazo + ' días' : '-'}</td>
+                    <td>${formatMoney(c.costo_neto_total)}</td>
+                    <td>${formatMoney(c.iva)}</td>
+                    <td>${formatMoney((c.monto_retencion_iibb || 0) + (c.monto_retencion_iva || 0))}</td>
+                    <td><strong>${formatMoney(c.costo_total)}</strong></td>
+                    <td>
+                        ${c.proveedor_tiene_cc ?
+                        '<span class="badge badge-info">CC</span>' :
+                        (esPagada ?
+                            '<span class="badge badge-success">✓ Pagada</span>' :
+                            '<span class="badge badge-warning">Pendiente</span>')
+                    }
+                    </td>
+                    <td>
+                        <div class="action-buttons">
+                            ${!c.proveedor_tiene_cc && !esPagada ? `<button class="btn-icon btn-success" onclick="marcarPagada(${c.id}, ${c.costo_total})" title="Marcar pagada">💰</button>` : ''}
+                            <button class="btn-icon btn-edit" onclick="editarCompra(${c.id})" title="Editar">✏️</button>
+                            <button class="btn-icon btn-detail" onclick="verDetalleCompra(${c.id})" title="Ver detalle">👁️</button>
+                            <button class="btn-icon btn-delete" onclick="eliminarCompra(${c.id})" title="Eliminar">🗑️</button>
+                        </div>
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function marcarPagada(id, monto) {
+            document.getElementById('pagarCompraId').value = id;
+            document.getElementById('pagarCompraMonto').textContent = formatMoney(monto || 0);
+
+            // Reset UI
+            document.getElementById('pagarMetodo').value = "efectivo";
+            actualizarPagoCompraUI();
+
+            document.getElementById('modalPagarCompra').classList.add('active');
+        }
+
+        function cerrarModalPagarCompra() {
+            document.getElementById('modalPagarCompra').classList.remove('active');
+        }
+
+        function actualizarPagoCompraUI() {
+            const metodo = document.getElementById('pagarMetodo').value;
+            const grupoOrigen = document.getElementById('grupoOrigenCompra');
+
+            if (metodo === 'transferencia') {
+                grupoOrigen.style.display = 'block';
+            } else {
+                grupoOrigen.style.display = 'none';
+            }
+        }
+
+        async function guardarPagoCompra(e) {
+            e.preventDefault();
+            const id = document.getElementById('pagarCompraId').value;
+            const metodo = document.getElementById('pagarMetodo').value;
+            const destino = document.getElementById('pagarDestinoCaja').value;
+
+            const data = {
+                metodo_pago: metodo === 'mercadopago' ? 'mercadopago' : metodo,
+                destino_caja: metodo === 'transferencia' ? destino : null
+            };
+
+            try {
+                const response = await fetch(`/api/compras/${id}/pagar`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Error al marcar como pagada');
+                }
+                alert('Compra marcada como pagada');
+                cerrarModalPagarCompra();
+                cargarCompras();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function mostrarTotales(compras) {
+            const container = document.getElementById('totalesCompras');
+            const totalNeto = compras.reduce((sum, c) => sum + c.costo_neto_total, 0);
+            const totalIVA = compras.reduce((sum, c) => sum + c.iva, 0);
+            const totalRetenciones = compras.reduce((sum, c) => sum + (c.monto_retencion_iibb || 0) + (c.monto_retencion_iva || 0), 0);
+            const totalGeneral = compras.reduce((sum, c) => sum + c.costo_total, 0);
+            const cantC1 = compras.filter(c => c.tipo_compra === 'c1').length;
+            const cantC2 = compras.filter(c => c.tipo_compra === 'c2').length;
+            // Solo contar como pendientes las que NO son CC y no están pagadas
+            const comprasNoCC = compras.filter(c => !c.proveedor_tiene_cc);
+            const cantPagadas = comprasNoCC.filter(c => c.pagada).length;
+            const cantPendientes = comprasNoCC.filter(c => !c.pagada).length;
+            const totalPendiente = comprasNoCC.filter(c => !c.pagada).reduce((sum, c) => sum + c.costo_total, 0);
+            const comprasCC = compras.filter(c => c.proveedor_tiene_cc);
+
+            container.innerHTML = `
+                <div class="total-item"><span>Compras:</span><span>${compras.length} (${cantC1} C1, ${cantC2} C2)</span></div>
+                <div class="total-item"><span>Facturas:</span><span>${cantPagadas} pagadas, ${cantPendientes} pend., ${comprasCC.length} en CC</span></div>
+                <div class="total-item"><span>IVA Crédito Fiscal:</span><span class="positive">${formatMoney(totalIVA)}</span></div>
+                <div class="total-item"><span>Retenciones:</span><span>${formatMoney(totalRetenciones)}</span></div>
+                <div class="total-item highlight"><span>Total General:</span><span>${formatMoney(totalGeneral)}</span></div>
+                <div class="total-item ${totalPendiente > 0 ? 'highlight negative' : ''}"><span>Facturas Pendientes:</span><span>${formatMoney(totalPendiente)}</span></div>
+            `;
+        }
+
+        function filtrarCompras() { cargarCompras(); }
+
+        // --- Modal Compra ---
+        async function abrirModalCompra() {
+            editingCompraId = null;
+            document.getElementById('tituloModalCompra').textContent = 'Nueva Compra';
+            document.getElementById('formCompra').reset();
+            document.getElementById('itemsContainer').innerHTML = '';
+            itemCount = 0;
+            agregarItem();
+            actualizarFormularioCompra();
+            document.getElementById('modalCompra').classList.add('active');
+        }
+
+        function cerrarModal() {
+            document.getElementById('modalCompra').classList.remove('active');
+            editingCompraId = null;
+        }
+
+        function actualizarFormularioCompra() {
+            const tipo = document.getElementById('tipoCompra').value;
+            document.getElementById('camposC1').style.display = tipo === 'c1' ? 'block' : 'none';
+            calcularTotalCompra();
+        }
+
+        function togglePlazo() {
+            const tiene = document.getElementById('tienePlazo').checked;
+            document.getElementById('diasPlazo').disabled = !tiene;
+            if (!tiene) document.getElementById('diasPlazo').value = '';
+        }
+
+        // --- Items ---
+        function agregarItem() {
+            itemCount++;
+            const container = document.getElementById('itemsContainer');
+
+            const itemHtml = `
+                <div class="item-row" id="item-${itemCount}">
+                    <div style="flex: 3;">
+                         <select class="item-producto" data-item="${itemCount}" onchange="actualizarItemUnidades(${itemCount})">
+                            <option value="">Seleccionar producto...</option>
+                            ${productosData.map(p => `
+                                <option value="${p.codigo}" 
+                                    data-costo="${p.costo_neto}" 
+                                    data-unidad="${p.unidad_preferente || 'unidad'}"
+                                    data-unidad-alt="${p.unidad_alternativa || ''}"
+                                    data-factor="${p.factor_conversion || ''}"
+                                >${p.codigo} - ${p.nombre}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div style="flex: 1;">
+                         <select class="item-unidad" id="unidad-${itemCount}" disabled onchange="calcularSubtotal(${itemCount})">
+                            <option value="">-</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1;">
+                         <input type="number" class="item-cantidad" data-item="${itemCount}" value="1" min="0.01" step="0.01" onchange="calcularSubtotal(${itemCount})">
+                    </div>
+                    <div style="flex: 1;">
+                        <input type="number" class="item-costo" data-item="${itemCount}" step="0.01" placeholder="0.00" onchange="calcularSubtotal(${itemCount})">
+                    </div>
+                    <div style="flex: 1; text-align: right; display: flex; align-items: center; justify-content: flex-end;">
+                        <span class="item-subtotal" id="subtotal-${itemCount}">$0.00</span>
+                    </div>
+                    <div style="width: 30px; text-align: center;">
+                        <button type="button" class="btn-remove-simple" onclick="eliminarItem(${itemCount})" title="Eliminar">×</button>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', itemHtml);
+            calcularTotalCompra();
+        }
+
+        function eliminarItem(id) {
+            document.getElementById(`item-${id}`).remove();
+            calcularTotalCompra();
+        }
+
+        function actualizarItemUnidades(itemId) {
+            const row = document.getElementById(`item-${itemId}`);
+            const selectProd = row.querySelector('.item-producto');
+            const selectUnidad = row.querySelector('.item-unidad');
+            const costoInput = row.querySelector('.item-costo');
+
+            if (selectProd.selectedIndex <= 0) {
+                selectUnidad.innerHTML = '<option value="">-</option>';
+                selectUnidad.disabled = true;
+                return;
+            }
+
+            const option = selectProd.options[selectProd.selectedIndex];
+            const unidadPref = option.dataset.unidad;
+            const unidadAlt = option.dataset.unidadAlt;
+            const factor = option.dataset.factor;
+            const costo = option.dataset.costo;
+
+            let html = `<option value="${unidadPref}" data-factor="1.0">${unidadPref}</option>`;
+            if (unidadAlt && factor) {
+                html += `<option value="${unidadAlt}" data-factor="${factor}">${unidadAlt}</option>`;
+            }
+
+            selectUnidad.innerHTML = html;
+            selectUnidad.disabled = false;
+
+            // Auto-llenar costo del producto
+            if (costo && !costoInput.value) {
+                costoInput.value = parseFloat(costo).toFixed(2);
+            }
+
+            costoInput.focus();
+            calcularSubtotal(itemId);
+        }
+
+        function calcularSubtotal(itemId) {
+            const row = document.getElementById(`item-${itemId}`);
+            if (!row) return;
+
+            const selectUnidad = row.querySelector('.item-unidad');
+            const cantidad = parseFloat(row.querySelector('.item-cantidad').value) || 0;
+            const costo = parseFloat(row.querySelector('.item-costo').value) || 0;
+            const factor = parseFloat(selectUnidad.options[selectUnidad.selectedIndex]?.dataset.factor) || 1;
+
+            const subtotal = cantidad * factor * costo;
+            row.querySelector('.item-subtotal').textContent = formatMoney(subtotal);
+            calcularTotalCompra();
+        }
+
+        function calcularTotalCompra() {
+            const tipo = document.getElementById('tipoCompra').value;
+            const retencionIIBBPct = parseFloat(document.getElementById('porcentajeRetencionIIBB').value) || 0;
+            const retencionIVAPct = parseFloat(document.getElementById('porcentajeRetencionIVA').value) || 0;
+
+            let netoTotal = 0;
+            document.querySelectorAll('.item-row').forEach(row => {
+                const selectUnidad = row.querySelector('.item-unidad');
+                const cantidad = parseFloat(row.querySelector('.item-cantidad').value) || 0;
+                const costo = parseFloat(row.querySelector('.item-costo').value) || 0;
+                const factor = parseFloat(selectUnidad.options[selectUnidad.selectedIndex]?.dataset.factor) || 1;
+                netoTotal += cantidad * factor * costo;
+            });
+
+            let iva = 0;
+            let retencionIIBB = 0;
+            let retencionIVA = 0;
+            let total = netoTotal;
+
+            if (tipo === 'c1') {
+                iva = netoTotal * 0.21;
+                retencionIIBB = netoTotal * (retencionIIBBPct / 100);
+                retencionIVA = netoTotal * (retencionIVAPct / 100);
+                total = netoTotal + iva - retencionIIBB - retencionIVA;
+            }
+
+            const preview = document.getElementById('previewCalculo');
+            preview.innerHTML = `
+                <h4>Resumen de Compra</h4>
+                <div class="row"><span>Costo Neto:</span><span>${formatMoney(netoTotal)}</span></div>
+                ${tipo === 'c1' ? `
+                    <div class="row"><span>IVA (21%):</span><span>${formatMoney(iva)}</span></div>
+                    <div class="row"><span>Ret. IIBB (${retencionIIBBPct}%):</span><span class="negative">-${formatMoney(retencionIIBB)}</span></div>
+                    <div class="row"><span>Ret. IVA (${retencionIVAPct}%):</span><span class="negative">-${formatMoney(retencionIVA)}</span></div>
+                ` : ''}
+                <div class="row total"><span>TOTAL A PAGAR:</span><span>${formatMoney(total)}</span></div>
+            `;
+        }
+
+        async function guardarCompra(event) {
+            event.preventDefault();
+
+            const tipoCompra = document.getElementById('tipoCompra').value;
+            const proveedorSelect = document.getElementById('proveedorCompra');
+            const proveedorId = proveedorSelect.value ? parseInt(proveedorSelect.value) : null;
+            const proveedorNombre = proveedorSelect.options[proveedorSelect.selectedIndex]?.dataset.nombre || '';
+            const tienePlazo = document.getElementById('tienePlazo').checked;
+            const diasPlazo = parseInt(document.getElementById('diasPlazo').value) || null;
+            const porcentajeRetencionIIBB = parseFloat(document.getElementById('porcentajeRetencionIIBB').value) || 0;
+            const porcentajeRetencionIVA = parseFloat(document.getElementById('porcentajeRetencionIVA').value) || 0;
+            const observaciones = document.getElementById('observacionesCompra').value.trim();
+
+            if (!proveedorId) {
+                alert('Seleccione un proveedor');
+                return;
+            }
+
+            const items = [];
+            document.querySelectorAll('.item-row').forEach(row => {
+                const selectProd = row.querySelector('.item-producto');
+                const selectUnidad = row.querySelector('.item-unidad');
+                const cantidad = parseFloat(row.querySelector('.item-cantidad').value) || 0;
+                const costoUnit = parseFloat(row.querySelector('.item-costo').value) || 0;
+
+                if (selectProd.value && cantidad > 0 && costoUnit > 0) {
+                    const factor = parseFloat(selectUnidad.options[selectUnidad.selectedIndex]?.dataset.factor) || 1.0;
+                    items.push({
+                        producto_codigo: selectProd.value,
+                        cantidad: cantidad,
+                        unidad: selectUnidad.value,
+                        factor: factor,
+                        costo_unitario_neto: costoUnit
+                    });
+                }
+            });
+
+            if (items.length === 0) {
+                alert('Agregue al menos un artículo con cantidad y costo');
+                return;
+            }
+
+            const data = {
+                tipo_compra: tipoCompra,
+                proveedor_id: proveedorId,
+                proveedor: proveedorNombre,
+                tiene_plazo: tienePlazo,
+                dias_plazo: tienePlazo ? diasPlazo : null,
+                items: items,
+                porcentaje_retencion_iibb: tipoCompra === 'c1' ? porcentajeRetencionIIBB : 0,
+                porcentaje_retencion_iva: tipoCompra === 'c1' ? porcentajeRetencionIVA : 0,
+                observaciones: observaciones || null
+            };
+
+            try {
+                const url = editingCompraId ? `/api/compras/${editingCompraId}` : '/api/compras';
+                const method = editingCompraId ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.detail || 'Error al guardar');
+                }
+
+                alert(editingCompraId ? 'Compra actualizada correctamente' : 'Compra registrada correctamente');
+                cerrarModal();
+                cargarCompras();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function editarCompra(id) {
+            try {
+                const response = await fetch(`/api/compras/${id}`);
+                const compra = await response.json();
+
+                await cargarProductosParaItems();
+
+                editingCompraId = id;
+                document.getElementById('tituloModalCompra').textContent = `Editar Compra #${id}`;
+                document.getElementById('tipoCompra').value = compra.tipo_compra;
+                document.getElementById('proveedorCompra').value = compra.proveedor_id || '';
+                document.getElementById('tienePlazo').checked = compra.tiene_plazo;
+                document.getElementById('diasPlazo').value = compra.dias_plazo || '';
+                document.getElementById('diasPlazo').disabled = !compra.tiene_plazo;
+                document.getElementById('porcentajeRetencionIIBB').value = compra.porcentaje_retencion_iibb || 0;
+                document.getElementById('porcentajeRetencionIVA').value = compra.porcentaje_retencion_iva || 0;
+                document.getElementById('observacionesCompra').value = compra.observaciones || '';
+
+                actualizarFormularioCompra();
+
+                // Cargar items
+                document.getElementById('itemsContainer').innerHTML = '';
+                itemCount = 0;
+                if (compra.items && compra.items.length > 0) {
+                    compra.items.forEach(item => {
+                        agregarItemConDatos(item);
+                    });
+                } else {
+                    agregarItem();
+                }
+
+                calcularTotalCompra();
+                document.getElementById('modalCompra').classList.add('active');
+            } catch (error) {
+                console.error(error);
+                alert('Error cargando compra para editar');
+            }
+        }
+
+        function agregarItemConDatos(data) {
+            itemCount++;
+            const container = document.getElementById('itemsContainer');
+
+            const itemHtml = `
+                <div class="item-row" id="item-${itemCount}">
+                    <div style="flex: 3;">
+                         <select class="item-producto" data-item="${itemCount}" onchange="actualizarItemUnidades(${itemCount})">
+                            <option value="">Seleccionar producto...</option>
+                            ${productosData.map(p => `
+                                <option value="${p.codigo}" 
+                                    data-costo="${p.costo_neto}" 
+                                    data-unidad="${p.unidad_preferente || 'unidad'}"
+                                    data-unidad-alt="${p.unidad_alternativa || ''}"
+                                    data-factor="${p.factor_conversion || ''}"
+                                    ${data.producto_codigo === p.codigo ? 'selected' : ''}
+                                >${p.codigo} - ${p.nombre}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div style="flex: 1;">
+                         <select class="item-unidad" id="unidad-${itemCount}" onchange="calcularSubtotal(${itemCount})">
+                            <option value="">-</option>
+                        </select>
+                    </div>
+                    <div style="flex: 1;">
+                         <input type="number" class="item-cantidad" data-item="${itemCount}" value="${data.cantidad}" min="0.01" step="0.01" onchange="calcularSubtotal(${itemCount})">
+                    </div>
+                    <div style="flex: 1;">
+                        <input type="number" class="item-costo" data-item="${itemCount}" value="${data.costo_unitario_neto}" step="0.01" placeholder="0.00" onchange="calcularSubtotal(${itemCount})">
+                    </div>
+                    <div style="flex: 1; text-align: right; display: flex; align-items: center; justify-content: flex-end;">
+                        <span class="item-subtotal" id="subtotal-${itemCount}">$0.00</span>
+                    </div>
+                    <div style="width: 30px; text-align: center;">
+                        <button type="button" class="btn-remove-simple" onclick="eliminarItem(${itemCount})" title="Eliminar">×</button>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', itemHtml);
+
+            // Configurar unidades con la unidad guardada
+            const row = document.getElementById(`item-${itemCount}`);
+            const selectProd = row.querySelector('.item-producto');
+            const selectUnidad = row.querySelector('.item-unidad');
+
+            if (selectProd.value) {
+                const option = selectProd.options[selectProd.selectedIndex];
+                const unidadPref = option.dataset.unidad;
+                const unidadAlt = option.dataset.unidadAlt;
+                const factor = option.dataset.factor;
+
+                let html = `<option value="${unidadPref}" data-factor="1.0">${unidadPref}</option>`;
+                if (unidadAlt && factor) {
+                    html += `<option value="${unidadAlt}" data-factor="${factor}">${unidadAlt}</option>`;
+                }
+                selectUnidad.innerHTML = html;
+                selectUnidad.value = data.unidad || unidadPref;
+                selectUnidad.disabled = false;
+            }
+
+            calcularSubtotal(itemCount);
+        }
+
+        async function eliminarCompra(id) {
+            if (!confirm('¿Seguro de eliminar esta compra? Se revertirá el stock.')) return;
+            try {
+                await fetch(`/api/compras/${id}`, { method: 'DELETE' });
+                alert('Compra eliminada');
+                cargarCompras();
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function verDetalleCompra(id) {
+            const container = document.getElementById('detalleCompra');
+            container.innerHTML = '<p>Cargando...</p>';
+            document.getElementById('modalDetalle').classList.add('active');
+
+            try {
+                const response = await fetch(`/api/compras/${id}`);
+                const compra = await response.json();
+
+                let itemsHtml = compra.items.map(i => `
+                    <tr>
+                        <td>${i.producto_codigo}</td>
+                        <td class="text-right">${i.cantidad} ${i.unidad || ''}</td>
+                        <td class="text-right">${formatMoney(i.costo_unitario_neto)}</td>
+                        <td class="text-right">${formatMoney(i.costo_total_neto)}</td>
+                    </tr>
+                `).join('');
+
+                container.innerHTML = `
+                    <div class="invoice-header">
+                        <div class="invoice-logo">
+                            <h2>Compra #${compra.id}</h2>
+                            <p>Tipo: ${formatTipoCompra(compra.tipo_compra)}</p>
+                        </div>
+                        <div class="invoice-info">
+                            <p><strong>Proveedor:</strong> ${compra.proveedor}</p>
+                            <p><strong>Fecha:</strong> ${formatDate(compra.fecha)}</p>
+                            ${compra.tiene_plazo ? `<p><strong>Vencimiento:</strong> ${formatDate(compra.fecha_vencimiento)}</p>` : ''}
+                        </div>
+                    </div>
+                    
+                    <table class="invoice-table">
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th class="text-right">Cantidad</th>
+                                <th class="text-right">Costo Unit.</th>
+                                <th class="text-right">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>${itemsHtml}</tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="3" class="text-right">Neto:</td>
+                                <td class="text-right">${formatMoney(compra.costo_neto_total)}</td>
+                            </tr>
+                            ${compra.tipo_compra === 'c1' ? `
+                            <tr>
+                                <td colspan="3" class="text-right">IVA (21%):</td>
+                                <td class="text-right">${formatMoney(compra.iva)}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="3" class="text-right">Ret. IIBB (${compra.porcentaje_retencion_iibb}%):</td>
+                                <td class="text-right">-${formatMoney(compra.monto_retencion_iibb)}</td>
+                            </tr>
+                            <tr>
+                                <td colspan="3" class="text-right">Ret. IVA (${compra.porcentaje_retencion_iva}%):</td>
+                                <td class="text-right">-${formatMoney(compra.monto_retencion_iva)}</td>
+                            </tr>
+                            ` : ''}
+                            <tr>
+                                <td colspan="3" class="text-right"><strong>TOTAL:</strong></td>
+                                <td class="text-right"><strong>${formatMoney(compra.costo_total)}</strong></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    ${compra.observaciones ? `<p style="margin-top: 20px;"><strong>Obs:</strong> ${compra.observaciones}</p>` : ''}
+                `;
+            } catch (error) {
+                container.innerHTML = `<p class="error">Error: ${error.message}</p>`;
+            }
+        }
+
+        function cerrarModalDetalle() {
+            document.getElementById('modalDetalle').classList.remove('active');
+        }
+    </script>
+
+    <style>
+        /* Compras specific styles */
+        .compras-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .filters-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            border: 1px solid var(--border);
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .filter-group label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 8px 12px;
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            min-width: 150px;
+        }
+
+        .data-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            border: 1px solid var(--border);
+            overflow-x: auto;
+        }
+
+        .totals-card {
+            background: var(--bg-card);
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .total-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            padding: 10px 20px;
+            background: var(--bg-dark);
+            border-radius: var(--radius-md);
+        }
+
+        .total-item span:first-child {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+
+        .total-item span:last-child {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .total-item.highlight {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+        }
+
+        .positive {
+            color: var(--success);
+        }
+
+        .negative {
+            color: var(--danger);
+        }
+
+        /* Modal and form styles */
+        .modal-large {
+            max-width: 1000px !important;
+            width: 95%;
+        }
+
+        .form-grid-header {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .plazo-toggle {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .toggle-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .items-section {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .items-header-row {
+            display: flex;
+            gap: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 10px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        .item-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+            align-items: center;
+        }
+
+        .item-row input,
+        .item-row select {
+            width: 100%;
+            padding: 8px;
+            font-size: 0.9rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            border-radius: var(--radius-md);
+        }
+
+        .btn-remove-simple {
+            background: none;
+            border: none;
+            color: var(--danger);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 0 5px;
+        }
+
+        .btn-add-item {
+            margin-top: 10px;
+        }
+
+        .c1-fields {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .c1-fields h4 {
+            margin-bottom: 15px;
+            font-size: 0.95rem;
+            color: var(--text-secondary);
+        }
+
+        .form-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .invoice-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        .invoice-table th,
+        .invoice-table td {
+            padding: 10px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .invoice-table th {
+            text-align: left;
+            color: var(--text-secondary);
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .invoice-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-footer {
+            padding: 15px 24px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+        }
+
+        .badge-warning {
+            background: rgba(234, 179, 8, 0.2);
+            color: #eab308;
+        }
+
+        .badge-info {
+            background: rgba(59, 130, 246, 0.2);
+            color: #3b82f6;
+        }
+
+        .row-pagada {
+            opacity: 0.7;
+        }
+
+        .btn-success {
+            color: #22c55e;
+        }
+
+        .negative span:last-child {
+            color: var(--danger);
+        }
+    </style>
+</body>
+
+</html>

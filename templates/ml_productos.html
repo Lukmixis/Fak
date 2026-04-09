@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vinculación MercadoLibre - CRM Ferronik</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        .ml-item-row {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid var(--border);
+            gap: 15px;
+            background: var(--bg-card);
+            transition: background 0.2s;
+        }
+
+        /* --- NUEVOS ESTILOS PARA CONTROLES --- */
+        .controls-bar {
+            display: flex;
+            gap: 15px;
+            padding: 15px 20px;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            align-items: center;
+        }
+
+        .search-box {
+            flex: 1;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-main);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .sort-select {
+            padding: 10px 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--bg-main);
+            color: var(--text-primary);
+            cursor: pointer;
+            min-width: 200px;
+        }
+
+        .pagination-container {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 20px;
+            align-items: center;
+        }
+
+        .page-btn {
+            padding: 8px 12px;
+            border: 1px solid var(--border);
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            border-color: var(--primary);
+        }
+
+        .page-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* RESTO DE ESTILOS EXISTENTES */
+        .ml-item-row:hover {
+            background: var(--bg-dark);
+        }
+
+        .ml-thumb {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        .ml-info {
+            flex: 1;
+        }
+
+        .ml-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+            display: block;
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+
+        .ml-title:hover {
+            text-decoration: underline;
+        }
+
+        .ml-meta {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: flex;
+            gap: 10px;
+        }
+
+        .link-actions {
+            flex: 0 0 500px;
+            /* Ancho fijo mayor */
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .product-select {
+            flex: 1;
+            /* Ocupa el espacio restante */
+            width: 0;
+            /* Permite que el flex funcione incluso con contenido largo */
+            padding: 10px 15px;
+            padding-right: 40px;
+            /* Espacio para la flechita */
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background-color: var(--bg-main);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            cursor: pointer;
+
+            /* Custom Dropdown Arrow */
+            appearance: none;
+            -webkit-appearance: none;
+            background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2394a3b8%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E");
+            background-repeat: no-repeat;
+            background-position: right 15px center;
+            background-size: 12px auto;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            text-overflow: ellipsis;
+        }
+
+        .product-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+        }
+
+        /* Fix para las opciones en fondo oscuro */
+        .product-select option {
+            background-color: #1e293b;
+            /* Color de fondo seguro */
+            color: #f8fafc;
+            padding: 10px;
+        }
+
+        .btn-link {
+            padding: 10px 20px;
+            font-weight: 600;
+            white-space: nowrap;
+            flex-shrink: 0;
+            /* IMPORTANTE: No encogerse */
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>Ferronik</h1>
+            <span class="subtitle">CRM</span>
+        </div>
+        <ul class="nav-menu">
+            <li><a href="/">Dashboard</a></li>
+            <li><a href="/ventas">Ventas</a></li>
+            <li><a href="/compras">Compras</a></li>
+            <li><a href="/proveedores">Proveedores</a></li>
+            <li><a href="/gastos">Gastos</a></li>
+            <li><a href="/cajas">Cajas</a></li>
+            <li><a href="/productos" class="active">Inventario</a></li>
+            <li><a href="/clientes">Clientes</a></li>
+            <li><a href="/chequera">Chequera</a></li>
+            <li><a href="/reportes">Reportes</a></li>
+        </ul>
+    </nav>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <h2>Vinculación MercadoLibre</h2>
+            <div style="flex:1"></div>
+            <a href="/mercadolibre/ventas" class="btn btn-primary" style="margin-right: 10px;">💰 Ver Ventas</a>
+            <a href="/productos" class="btn btn-outline">Volver a Inventario</a>
+        </header>
+
+        <!-- Barra de Controles -->
+        <div class="controls-bar">
+            <div class="search-box">
+                <input type="text" id="searchInput" class="search-input" placeholder="🔍 Buscar por título..."
+                    onkeyup="handleSearch()">
+            </div>
+            <select id="sortSelect" class="sort-select" onchange="handleSort()">
+                <option value="sold_desc">🔥 Más Vendidos</option>
+                <option value="sold_asc">📉 Menos Vendidos</option>
+                <option value="price_desc">💎 Mayor Precio</option>
+                <option value="price_asc">🏷️ Menor Precio</option>
+                <option value="title_asc">🔤 Título A-Z</option>
+            </select>
+            <div style="color: var(--text-secondary); font-size: 0.9rem;">
+                Total: <span id="totalItemsCount">0</span>
+            </div>
+        </div>
+
+        <section class="dashboard">
+            <div class="data-card">
+                <div id="loading" style="padding: 40px; text-align: center; color: var(--text-secondary);">
+                    Cargando publicaciones de MercadoLibre...
+                </div>
+                <div id="itemsContainer"></div>
+                <div id="paginationContainer" class="pagination-container"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal de Variantes -->
+    <div id="variantsModal" class="modal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:1000;">
+        <div
+            style="background:var(--bg-card); width:80%; max-width:900px; margin:50px auto; border-radius:10px; border:1px solid var(--border); box-shadow:0 10px 25px rgba(0,0,0,0.5);">
+            <div
+                style="padding:15px 20px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                <h3 id="variantsTitle" style="margin:0;">Variantes</h3>
+                <button onclick="closeModal()"
+                    style="background:none; border:none; color:white; font-size:1.5rem; cursor:pointer;">&times;</button>
+            </div>
+            <div id="variantsContainer" style="padding:20px; max-height:70vh; overflow-y:auto;">
+                <!-- Contenido dinámico -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+    <script>
+        let localProducts = [];
+        let mlItemsCache = [];
+        let filteredItems = [];
+        let currentPage = 1;
+        const itemsPerPage = 20; // Aumentado a 20 para ver más items
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await cargarProductosLocales();
+            await cargarItemsML();
+        });
+
+        async function cargarProductosLocales() {
+            try {
+                const res = await fetch('/api/productos');
+                localProducts = await res.json();
+            } catch (e) {
+                console.error("Error cargando productos locales", e);
+            }
+        }
+
+        async function cargarItemsML() {
+            const container = document.getElementById('itemsContainer');
+            const loading = document.getElementById('loading');
+
+            try {
+                const res = await fetch('/api/ml/items/active');
+
+                if (!res.ok) {
+                    const errorData = await res.json();
+                    throw new Error(errorData.detail || "Error API ML");
+                }
+
+                const data = await res.json();
+                const items = data.items || [];
+
+                mlItemsCache = items;
+                applyFilters(); // Inicializar filtros y renderizado
+                loading.style.display = 'none';
+
+                if (items.length === 0) {
+                    container.innerHTML = '<div style="padding:20px; text-align:center">No tienes publicaciones activas en MercadoLibre.</div>';
+                    return;
+                }
+
+            } catch (e) {
+                console.error(e);
+                // ... manejo errores ...
+                loading.innerHTML = `<p style="color:red">Error: ${e.message}</p>`;
+            }
+        }
+
+        function handleSearch() {
+            currentPage = 1;
+            applyFilters();
+        }
+
+        function handleSort() {
+            currentPage = 1;
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const sortMode = document.getElementById('sortSelect').value;
+
+            // 1. Filtrar
+            filteredItems = mlItemsCache.filter(item => {
+                return item.title.toLowerCase().includes(searchTerm) ||
+                    item.ml_id.toLowerCase().includes(searchTerm);
+            });
+
+            // 2. Actualizar contador
+            const totalSpan = document.getElementById('totalItemsCount');
+            if (totalSpan) totalSpan.textContent = filteredItems.length;
+
+            // 3. Ordenar
+            filteredItems.sort((a, b) => {
+                switch (sortMode) {
+                    case 'sold_desc': return b.sold_quantity - a.sold_quantity;
+                    case 'sold_asc': return a.sold_quantity - b.sold_quantity;
+                    case 'price_desc': return b.price - a.price;
+                    case 'price_asc': return a.price - b.price;
+                    case 'title_asc': return a.title.localeCompare(b.title);
+                    default: return 0;
+                }
+            });
+
+            renderItems();
+            renderPagination();
+        }
+
+        function renderItems() {
+            const container = document.getElementById('itemsContainer');
+
+            if (filteredItems.length === 0) {
+                container.innerHTML = '<div style="padding:20px; text-align:center; color: var(--text-secondary)">No se encontraron resultados.</div>';
+                return;
+            }
+
+            const start = (currentPage - 1) * itemsPerPage;
+            const end = start + itemsPerPage;
+            const pageItems = filteredItems.slice(start, end);
+
+            container.innerHTML = pageItems.map(crearFilaItem).join('');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderPagination() {
+            const container = document.getElementById('paginationContainer');
+            const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
+
+            if (totalPages <= 1) {
+                container.innerHTML = '';
+                return;
+            }
+
+            let html = '';
+
+            // Botón Anterior
+            html += `<button class="page-btn" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>«</button>`;
+
+            // Lógica de rango visible
+            const maxVisible = 5;
+            let startPage = Math.max(1, currentPage - Math.floor(maxVisible / 2));
+            let endPage = Math.min(totalPages, startPage + maxVisible - 1);
+
+            if (endPage - startPage + 1 < maxVisible) {
+                startPage = Math.max(1, endPage - maxVisible + 1);
+            }
+
+            if (startPage > 1) {
+                html += `<button class="page-btn" onclick="goToPage(1)">1</button>`;
+                if (startPage > 2) html += `<span style="color:var(--text-secondary)">...</span>`;
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>`;
+            }
+
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) html += `<span style="color:var(--text-secondary)">...</span>`;
+                html += `<button class="page-btn" onclick="goToPage(${totalPages})">${totalPages}</button>`;
+            }
+
+            // Botón Siguiente
+            html += `<button class="page-btn" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>»</button>`;
+
+            container.innerHTML = html;
+        }
+
+        function goToPage(p) {
+            const totalPages = Math.ceil(filteredItems.length / itemsPerPage);
+            if (p < 1 || p > totalPages) return;
+            currentPage = p;
+            renderItems();
+            renderPagination();
+        }
+
+        async function repararDB() {
+            if (!confirm("¿Desea intentar reparar la base de datos automáticamente?")) return;
+
+            try {
+                const res = await fetch('/api/ml/fix_db');
+                if (res.ok) {
+                    alert("¡Reparación exitosa! La página se recargará.");
+                    window.location.reload();
+                } else {
+                    alert("Error al intentar reparar.");
+                }
+            } catch (e) {
+                alert("Error de conexión al reparar.");
+            }
+        }
+
+        function crearFilaItem(item) {
+            // Updated to match API response (ml_id and linked_to)
+            const isLinked = !!item.linked_to;
+            const statusClass = isLinked ? 'status-linked' : 'status-unlinked';
+            const statusText = isLinked ? 'VINCULADO' : 'SIN VINCULAR';
+            const price = parseFloat(item.price).toLocaleString('es-AR', { style: 'currency', currency: 'ARS' });
+
+            // Generar opciones ordenadas alfabéticamente
+            let options = '<option value="">-- Seleccionar Producto Local --</option>';
+            localProducts.sort((a, b) => a.nombre.localeCompare(b.nombre)).forEach(p => {
+                const selected = (item.linked_to === p.codigo) ? 'selected' : '';
+                options += `<option value="${p.codigo}" ${selected}>${p.codigo} - ${p.nombre} (${p.stock_actual} en stock)</option>`;
+            });
+
+            // Botón extra para ver variantes si el item indica que tiene
+            let variantBtn = '';
+            if (item.has_variations) {
+                variantBtn = `<button class="btn btn-outline" style="margin-left:5px; border-color:#3b82f6; color:#3b82f6;" onclick="verVariantes('${item.ml_id}')">🎨 Variantes</button>`;
+            }
+
+            return `
+            <div class="ml-item-row" id="row-${item.ml_id}">
+                <img src="${item.thumbnail}" class="ml-thumb" alt="img">
+                <div class="ml-info">
+                    <a href="${item.permalink}" target="_blank" class="ml-title">${item.title} 🔗</a>
+                    <div class="ml-meta">
+                        <span>${price}</span>
+                        <span>•</span>
+                        <span>Disp: ${item.available_quantity}</span>
+                        <span>•</span>
+                        <strong>Vendidos: ${item.sold_quantity}</strong>
+                        <span class="status-badge ${statusClass}" id="status-${item.ml_id}">${statusText}</span>
+                        ${variantBtn}
+                    </div>
+                </div>
+                <div class="link-actions">
+                    <div style="display:flex; flex-direction:column; gap:2px; margin-right:5px;">
+                        <label style="font-size:0.7rem; color:#aaa;">Cant. a descontar</label>
+                        <input type="number" id="multi-${item.ml_id}" value="${item.stock_multiplier || 1}" step="0.01" min="0.01" onClick="this.select();" style="width:70px; padding:8px; border-radius:5px; border:1px solid #334155; background:#0f172a; color:white; text-align:center;">
+                    </div>
+                    <select class="product-select" id="select-${item.ml_id}">
+                        ${options}
+                    </select>
+                    <button class="btn btn-primary btn-link" onclick="guardarVinculo('${item.ml_id}')">
+                        Guardar
+                    </button>
+                    <button class="btn btn-outline btn-exclude" onclick="toggleExclude('${item.ml_id}')" title="Ocultar esta publicación">
+                        🚫
+                    </button>
+                </div>
+            </div>
+            `;
+        }
+
+        async function guardarVinculo(mlId) {
+            const select = document.getElementById(`select-${mlId}`);
+            const codigo = select.value;
+            const multiInput = document.getElementById(`multi-${mlId}`);
+            const multiplier = parseFloat(multiInput.value) || 1;
+
+            if (!codigo) {
+                alert("Selecciona un producto local");
+                return;
+            }
+
+            try {
+                const payload = {
+                    ml_id: mlId,
+                    producto_codigo: codigo,
+                    stock_multiplier: multiplier
+                };
+
+                const res = await fetch('/api/ml/link', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (res.ok) {
+                    const statusBadge = document.getElementById(`status-${mlId}`);
+                    statusBadge.className = 'status-badge status-linked';
+                    statusBadge.textContent = multiplier !== 1 ? `VINCULADO (x${multiplier})` : 'VINCULADO';
+                    alert("Vinculación guardada correctamente");
+                } else {
+                    const err = await res.json();
+                    alert("Error: " + err.detail);
+                }
+            } catch (e) {
+                console.error(e);
+                alert("Error de conexión");
+            }
+        }
+
+        async function toggleExclude(mlId) {
+            if (!confirm("¿Ocultar esta publicación? No se trackeará stock ni ventas.")) return;
+
+            try {
+                const res = await fetch(`/api/ml/exclude/${mlId}`, { method: 'POST' });
+                if (res.ok) {
+                    // Remover de la lista visible
+                    const row = document.getElementById(`row-${mlId}`);
+                    if (row) row.remove();
+                    alert("Publicación ocultada");
+                } else {
+                    alert("Error al ocultar");
+                }
+            } catch (e) {
+                alert("Error de conexión");
+            }
+        }
+
+        // ==========================================
+        // MANEJO DE VARIANTES
+        // ==========================================
+
+        async function verVariantes(mlId) {
+            const modal = document.getElementById('variantsModal');
+            const container = document.getElementById('variantsContainer');
+            const title = document.getElementById('variantsTitle');
+
+            modal.style.display = 'block';
+            container.innerHTML = '<div style="padding:20px; text-align:center">Cargando variantes...</div>';
+            title.textContent = `Variantes de ${mlId}`;
+
+            try {
+                const res = await fetch(`/api/ml/item/${mlId}/variants`);
+                if (!res.ok) throw new Error("Error al cargar variantes");
+
+                const data = await res.json();
+
+                title.textContent = data.title || `Item ${mlId}`;
+
+                let html = '<div style="display:flex; flex-direction:column; gap:10px;">';
+
+                data.variations.forEach(v => {
+                    // Crear opciones para vincular
+                    let options = '<option value="">-- Sin Vincular --</option>';
+                    localProducts.sort((a, b) => a.nombre.localeCompare(b.nombre)).forEach(p => {
+                        const selected = (v.linked_to === p.codigo) ? 'selected' : '';
+                        options += `<option value="${p.codigo}" ${selected}>${p.codigo} - ${p.nombre}</option>`;
+                    });
+
+                    // Descripción de atributos
+                    const attrDesc = Object.entries(v.attributes).map(([k, val]) => `Warning: ${val}`).join(', ');
+
+                    html += `
+                    <div style="background:#1e293b; padding:15px; border-radius:8px; border:1px solid #334155; display:flex; align-items:center; gap:15px;">
+                        <img src="${v.picture_id ? 'http://http2.mlstatic.com/D_' + v.picture_id + '-I.jpg' : ''}" style="width:50px; height:50px; object-fit:cover; border-radius:4px;">
+                        
+                        <div style="flex:1;">
+                            <div style="font-weight:bold; color:#fff;">${attrDesc}</div>
+                            <div style="font-size:0.8rem; color:#94a3b8;">ID: ${v.variation_id} | Disp: ${v.available_quantity}</div>
+                        </div>
+                        
+                        <div style="display:flex; align-items:center; gap:5px;">
+                           <label style="font-size:0.7rem; color:#aaa;">Desc. x</label>
+                           <input type="number" id="vmulti-${v.variation_id}" value="1" step="0.01" min="0.01" style="width:60px; padding:5px; border-radius:4px; text-align:center;">
+                        </div>
+                        
+                        <select id="vselect-${v.variation_id}" style="padding:8px; border-radius:4px; background:#0f172a; color:#fff; border:1px solid #475569; max-width:250px;">
+                            ${options}
+                        </select>
+                        
+                        <button class="btn btn-primary btn-sm" onclick="vinculatVariante('${mlId}', '${v.variation_id}')">Guardar</button>
+                    </div>
+                    `;
+                });
+
+                html += '</div>';
+                container.innerHTML = html;
+
+            } catch (e) {
+                container.innerHTML = `<div style="color:red; padding:20px;">Error: ${e.message}</div>`;
+            }
+        }
+
+        async function vinculatVariante(mlId, varId) {
+            const select = document.getElementById(`vselect-${varId}`);
+            const codigo = select.value;
+            const multi = document.getElementById(`vmulti-${varId}`).value;
+
+            if (!codigo) {
+                alert("Selecciona un producto");
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/ml/link/variant', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        ml_item_id: mlId,
+                        variation_id: varId,
+                        producto_codigo: codigo,
+                        stock_multiplier: parseFloat(multi)
+                    })
+                });
+
+                if (res.ok) {
+                    alert("Variante vinculada correctamente");
+                } else {
+                    const err = await res.json();
+                    alert("Error: " + err.detail);
+                }
+            } catch (e) {
+                alert("Error de conexión");
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('variantsModal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function (event) {
+            const modal = document.getElementById('variantsModal');
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+
+
+
+
+    </script>
+</body>
+
+</html>

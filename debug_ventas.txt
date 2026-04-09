@@ -1,0 +1,270 @@
+
+--- Venta #2 Prod: 01 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 2.66
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 2.66
+CANTIDAD A DESCONTAR: 133.0
+
+--- Venta #1 Prod: 02 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 4.74
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 4.74
+CANTIDAD A DESCONTAR: 94.80000000000001
+
+--- Venta #1 Prod: 03 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 7.4
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 7.4
+CANTIDAD A DESCONTAR: 148.0
+
+--- Venta #2 Prod: 02 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 4.74
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 4.74
+CANTIDAD A DESCONTAR: 4.74
+
+--- Venta #2 Prod: 03 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 7.4
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 7.4
+CANTIDAD A DESCONTAR: 7.4
+
+--- Venta #1 Prod: 02 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 4.74
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 4.74
+CANTIDAD A DESCONTAR: 94.80000000000001
+
+--- Venta #1 Prod: 03 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 7.4
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 7.4
+CANTIDAD A DESCONTAR: 148.0
+
+--- Venta #2 Prod: 08 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 1.0
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 1.0
+CANTIDAD A DESCONTAR: 5.0
+
+--- Venta #2 Prod: 01 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 2.66
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 2.66
+CANTIDAD A DESCONTAR: 53.2
+
+--- Venta #2 Prod: 09 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 4.56
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 4.56
+CANTIDAD A DESCONTAR: 91.19999999999999
+
+--- Venta #2 Prod: 08 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 1.0
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 1.0
+CANTIDAD A DESCONTAR: 5.0
+
+--- Venta #2 Prod: 01 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 2.66
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 2.66
+CANTIDAD A DESCONTAR: 53.2
+
+--- Venta #2 Prod: 09 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 4.56
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 4.56
+CANTIDAD A DESCONTAR: 91.19999999999999
+
+--- Venta #2 Prod: 03 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 7.4
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 7.4
+CANTIDAD A DESCONTAR: 37.0
+
+--- Venta #2 Prod: 08 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 1.0
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 1.0
+CANTIDAD A DESCONTAR: 5.0
+
+--- Venta #2 Prod: 01 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 2.66
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 2.66
+CANTIDAD A DESCONTAR: 53.2
+
+--- Venta #2 Prod: 09 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 4.56
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 4.56
+CANTIDAD A DESCONTAR: 91.19999999999999
+
+--- Venta #2 Prod: 03 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 7.4
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 7.4
+CANTIDAD A DESCONTAR: 37.0
+
+--- Venta #3 Prod: 01 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 2.66
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 2.66
+CANTIDAD A DESCONTAR: 53.2
+
+--- Venta #3 Prod: 02 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 4.74
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 4.74
+CANTIDAD A DESCONTAR: 189.60000000000002
+
+--- Venta #3 Prod: 03 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 7.4
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 7.4
+CANTIDAD A DESCONTAR: 259.0
+
+--- Venta #3 Prod: 01 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 2.66
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 2.66
+CANTIDAD A DESCONTAR: 53.2
+
+--- Venta #3 Prod: 02 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 4.74
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 4.74
+CANTIDAD A DESCONTAR: 189.60000000000002
+
+--- Venta #3 Prod: 03 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 7.4
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 7.4
+CANTIDAD A DESCONTAR: 259.0
+
+--- Venta #3 Prod: 52 ---
+Unidad Venta: 'kg'
+Unidad Base: 'kg'
+Factor DB: 16.0
+Es Venta Unidad: False
+Es Stock Divisible: True
+FACTOR APLICADO: 1.0
+CANTIDAD A DESCONTAR: 3.0
+
+--- Venta #3 Prod: 53 ---
+Unidad Venta: 'kg'
+Unidad Base: 'kg'
+Factor DB: 16.0
+Es Venta Unidad: False
+Es Stock Divisible: True
+FACTOR APLICADO: 1.0
+CANTIDAD A DESCONTAR: 3.0
+
+--- Venta #4 Prod: 02 ---
+Unidad Venta: 'un'
+Unidad Base: 'kg'
+Factor DB: 4.74
+Es Venta Unidad: True
+Es Stock Divisible: True
+FACTOR APLICADO: 4.74
+CANTIDAD A DESCONTAR: 521.4
+
+--- Venta #5 Prod: 231 ---
+Unidad Venta: 'mts'
+Unidad Base: 'unidad'
+Factor DB: 0.04
+Es Venta Unidad: False
+Es Stock Divisible: False
+FACTOR APLICADO: 1.0
+CANTIDAD A DESCONTAR: 10.0
+
+--- Venta #6 Prod: 203 ---
+Unidad Venta: 'un'
+Unidad Base: 'unidad'
+Factor DB: 0.1
+Es Venta Unidad: True
+Es Stock Divisible: False
+FACTOR APLICADO: 1.0
+CANTIDAD A DESCONTAR: 2.0
+
+--- Venta #7 Prod: 307 ---
+Unidad Venta: 'un'
+Unidad Base: 'unidad'
+Factor DB: None
+Es Venta Unidad: True
+Es Stock Divisible: False
+FACTOR APLICADO: 1.0
+CANTIDAD A DESCONTAR: 10.0
